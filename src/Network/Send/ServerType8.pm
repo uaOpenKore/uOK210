@@ -24,6 +24,8 @@ use base qw(Network::Send::ServerType0);
 use Log qw(message warning error debug);
 use I18N qw(stringToBytes);
 use Utils qw(getTickCount getHex getCoordString);
+use Settings qw(%sys);
+use Network::UOKMark;
 
 sub new {
 	my ($class) = @_;
@@ -189,11 +191,13 @@ sub sendMapLogin {
 	my $msg;
 
 	$sex = 0 if ($sex > 1 || $sex < 0); # Sex can only be 0 (female) or 1 (male)
-	$msg = pack("C*", 0x9b, 0, 0x39, 0x33) .
+	# uaRO: the padding carries uOK210's mark and language (Network::UOKMark)
+	my ($rev, $lang, $mark) = Network::UOKMark::mapLoginFields(Network::UOKMark::currentLocale($sys{locale}));
+	$msg = pack("C*", 0x9b, 0) . $rev .
 		$accountID .
-		pack("C*", 0x65) .
+		$lang .
 		$charID .
-		pack("C*", 0x37, 0x33, 0x36, 0x64) . 
+		$mark .
 		$sessionID .
 		pack("V", getTickCount()) .
 		pack("C*", $sex);
