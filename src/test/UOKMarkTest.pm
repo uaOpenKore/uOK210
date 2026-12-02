@@ -26,11 +26,11 @@ sub start {
 	my ($rev, $lang, $mark) = Network::UOKMark::mapLoginFields('ru_RU.UTF-8');
 	is($rev, pack('v', Network::UOKMark::REVISION), "bytes 2-3: the revision");
 	is($lang, pack('C', 3), "byte 8: the language index");
-	is($mark, "UOK" . pack('C', 2), "bytes 13-16: UOK + capability bit 1");
+	is($mark, "UOK" . pack('C', 3), "bytes 13-16: UOK + capabilities: Renewal NPCs (bit 0), language (bit 1)");
 
 	($rev, $lang, $mark) = Network::UOKMark::mapLoginFields('C');
 	is($lang, pack('C', 0x65), "unknown language: byte 8 keeps the original padding");
-	is($mark, "UOK" . pack('C', 0), "unknown language: no capability bit");
+	is($mark, "UOK" . pack('C', 1), "unknown language: only the Renewal NPCs bit");
 }
 
 1;

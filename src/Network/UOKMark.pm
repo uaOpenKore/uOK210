@@ -14,7 +14,8 @@
 # - bytes 2-3: REVISION of this mark (the original client sends 39 33);
 # - byte 8: the language, a 1-based index into the fixed list shared with
 #   BornRok and the server (0x65, the original padding, when unknown);
-# - bytes 13-16: "UOK" + a capability byte, bit 1 = byte 8 is the language.
+# - bytes 13-16: "UOK" + a capability byte: bit 0 = show it the Renewal NPCs
+#   (it draws nothing, so it can work with them), bit 1 = byte 8 is the language.
 # Other servers ignore the padding.
 package Network::UOKMark;
 
@@ -74,7 +75,7 @@ sub currentLocale {
 sub mapLoginFields {
 	my ($locale) = @_;
 	my $lang = langIndex($locale);
-	return (pack('v', REVISION), pack('C', $lang ? $lang : 0x65), "UOK" . pack('C', $lang ? 2 : 0));
+	return (pack('v', REVISION), pack('C', $lang ? $lang : 0x65), "UOK" . pack('C', 1 | ($lang ? 2 : 0)));
 }
 
 1;
