@@ -778,7 +778,7 @@ sub processTake {
 		AI::dequeue;
 
 	} elsif (AI::action eq "take") {
-		my $myPos = $char->{pos};
+		my $myPos = calcPosition($char);	# $char->{pos} is where the last walk began
 		my $dist = round(distance($item->{pos}, $myPos));
 		debug "Planning to take $item->{name} ($item->{binID}), distance $dist\n", "drop";
 
