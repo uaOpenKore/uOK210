@@ -463,8 +463,7 @@ msgstr "%s - нашёлся!\n"
 
 #: ../AI/Slave.pm:189
 msgid "Stand By Homun\n"
-msgstr ""
-"Гомункул ждёт\n"
+msgstr "Гомункул ждёт\n"
 
 #: ../AI/Slave.pm:192
 #, perl-format
@@ -1739,8 +1738,7 @@ msgstr ""
 #: ../Network/Receive/ServerType0.pm:5679
 #, perl-format
 msgid "Your buying store can buy %d items \n"
-msgstr ""
-"Твой магазин скупки может купить %d предметов \n"
+msgstr "Твой магазин скупки может купить %d предметов \n"
 
 #: ../Network/Receive/kRO/RagexeRE_2010_03_09a.pm:55
 #: ../Network/Receive/ServerType0.pm:5706
@@ -1764,37 +1762,31 @@ msgstr ""
 #: ../Network/Receive/ServerType0.pm:5801
 #, perl-format
 msgid "Price limit: %s Zeny\n"
-msgstr ""
-"Лимит цены: %s Zeny\n"
+msgstr "Лимит цены: %s Zeny\n"
 
 #: ../Network/Receive/kRO/RagexeRE_2010_04_20a.pm:62
 msgid "Failed to buying (insufficient zeny).\n"
-msgstr ""
-"Скупка не удалась (не хватает zeny).\n"
+msgstr "Скупка не удалась (не хватает zeny).\n"
 
 #: ../Network/Receive/kRO/RagexeRE_2010_04_20a.pm:64
 msgid "Buying up complete.\n"
-msgstr ""
-"Скупка завершена.\n"
+msgstr "Скупка завершена.\n"
 
 #: ../Network/Receive/kRO/RagexeRE_2010_04_20a.pm:66
 #, perl-format
 msgid "Failed to buying (unknown error: %s).\n"
-msgstr ""
-"Скупка не удалась (неизвестная ошибка: %s).\n"
+msgstr "Скупка не удалась (неизвестная ошибка: %s).\n"
 
 #: ../Network/Receive/kRO/RagexeRE_2010_04_20a.pm:91
 #: ../Network/Receive/ServerType0.pm:5820
 #, perl-format
 msgid "You have sold %s. Amount: %s. Total zeny: %sz\n"
-msgstr ""
-"Ты продал %s. Количество: %s. Всего zeny: %sz\n"
+msgstr "Ты продал %s. Количество: %s. Всего zeny: %sz\n"
 
 #: ../Network/Receive/kRO/RagexeRE_2010_04_20a.pm:101
 #: ../Network/Receive/ServerType0.pm:5826
 msgid "The deal has failed.\n"
-msgstr ""
-"Сделка не удалась.\n"
+msgstr "Сделка не удалась.\n"
 
 #: ../Network/Receive/kRO/RagexeRE_2010_04_20a.pm:103
 #: ../Network/Receive/ServerType0.pm:5828
@@ -1808,15 +1800,13 @@ msgstr ""
 #: ../Network/Receive/kRO/RagexeRE_2010_04_20a.pm:105
 #: ../Network/Receive/ServerType0.pm:5830
 msgid "Failed to deal because you have not enough Zeny.\n"
-msgstr ""
-"Сделка не удалась: не хватает Zeny.\n"
+msgstr "Сделка не удалась: не хватает Zeny.\n"
 
 #: ../Network/Receive/kRO/RagexeRE_2010_04_20a.pm:107
 #: ../Network/Receive/ServerType0.pm:5832
 #, perl-format
 msgid "Unknown 'buying_store_fail' result: %s.\n"
-msgstr ""
-"Неизвестный результат 'buying_store_fail': %s.\n"
+msgstr "Неизвестный результат 'buying_store_fail': %s.\n"
 
 #: ../Network/Receive/kRO/RagexeRE_2011_11_22a.pm:41
 #: ../Network/Receive/rRO.pm:132
@@ -1895,14 +1885,12 @@ msgstr "Игрок %s намалевал: %s по координатам (%d, %d
 #: ../Network/Receive/kRO/Sakexe_0.pm:806
 #: ../Network/Receive/ServerType0.pm:1264
 msgid "Auto disconnecting on EmptyArrow!\n"
-msgstr ""
-"Авто-отключение: закончились стрелы!\n"
+msgstr "Авто-отключение: закончились стрелы!\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:807
 #: ../Network/Receive/ServerType0.pm:1265
 msgid "*** Your Arrows is ended, auto disconnect! ***\n"
-msgstr ""
-"*** Стрелы закончились, авто-отключение! ***\n"
+msgstr "*** Стрелы закончились, авто-отключение! ***\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:811
 #: ../Network/Receive/ServerType0.pm:1269
@@ -2059,14 +2047,12 @@ msgstr "Вы потратили %s зени.\n"
 #: ../Network/Receive/ServerType0.pm:4161
 #, perl-format
 msgid "Auto disconnecting due to zeny lower than %s!\n"
-msgstr ""
-"Авто-отключение: zeny меньше чем %s!\n"
+msgstr "Авто-отключение: zeny меньше чем %s!\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:1198
 #: ../Network/Receive/ServerType0.pm:4162
 msgid "*** You have no money, auto disconnect! ***\n"
-msgstr ""
-"*** Нет денег, авто-отключение! ***\n"
+msgstr "*** Нет денег, авто-отключение! ***\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:1204
 #, perl-format
@@ -2238,8 +2224,7 @@ msgstr "Вы можете продать:\n"
 #: ../Network/Receive/ServerType0.pm:2226
 #, perl-format
 msgid "%s x %s for %sz each. \n"
-msgstr ""
-"%s x %s по %sz за шт. \n"
+msgstr "%s x %s по %sz за шт. \n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:1944
 #: ../Network/Receive/ServerType0.pm:2235
@@ -2445,8 +2430,7 @@ msgstr "(От: %s) : %s\n"
 #: ../Network/Receive/kRO/Sakexe_0.pm:2505
 #: ../Network/Receive/ServerType0.pm:2939
 msgid "Auto disconnecting on PM!\n"
-msgstr ""
-"Авто-отключение из-за личного сообщения!\n"
+msgstr "Авто-отключение из-за личного сообщения!\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:2506
 #: ../Network/Receive/ServerType0.pm:2940
@@ -2826,8 +2810,7 @@ msgstr "Молчанка закончилась.\n"
 #: ../Network/Receive/kRO/Sakexe_0.pm:3526
 #, perl-format
 msgid "Auto disconnecting, you've been muted for %s minutes!\n"
-msgstr ""
-"Авто-отключение: тебя заглушили на %s минут!\n"
+msgstr "Авто-отключение: тебя заглушили на %s минут!\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:3527
 #, perl-format
@@ -3723,21 +3706,18 @@ msgstr "Успешно отсоединились от сервера.\n"
 #: ../Network/Receive/kRO/Sakexe_0.pm:4767
 #: ../Network/Receive/ServerType0.pm:2507
 msgid "Booking successfully created!\n"
-msgstr ""
-"Бронь группы создана!\n"
+msgstr "Бронь группы создана!\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:4769
 #: ../Network/Receive/ServerType0.pm:2509
 msgid "You already got a reservation group active!\n"
-msgstr ""
-"У тебя уже есть активная бронь группы!\n"
+msgstr "У тебя уже есть активная бронь группы!\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:4771
 #: ../Network/Receive/ServerType0.pm:2511
 #, perl-format
 msgid "Unknown error in creating the group booking (Error %s)\n"
-msgstr ""
-"Неизвестная ошибка при создании брони группы (ошибка %s)\n"
+msgstr "Неизвестная ошибка при создании брони группы (ошибка %s)\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:4780
 #: ../Network/Receive/ServerType0.pm:2520
@@ -3761,42 +3741,36 @@ msgstr ""
 #: ../Network/Receive/kRO/Sakexe_0.pm:4803
 #: ../Network/Receive/ServerType0.pm:2543
 msgid "Reserve deleted successfully!\n"
-msgstr ""
-"Бронь удалена!\n"
+msgstr "Бронь удалена!\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:4805
 #: ../Network/Receive/ServerType0.pm:2545
 msgid "You're not with a group booking active!\n"
-msgstr ""
-"У тебя нет активной брони группы!\n"
+msgstr "У тебя нет активной брони группы!\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:4807
 #: ../Network/Receive/ServerType0.pm:2547
 #, perl-format
 msgid "Unknown error in deletion of group booking (Error %s)\n"
-msgstr ""
-"Неизвестная ошибка при удалении брони группы (ошибка %s)\n"
+msgstr "Неизвестная ошибка при удалении брони группы (ошибка %s)\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:4815
 #: ../Network/Receive/ServerType0.pm:2555
 #, perl-format
 msgid "%s has created a new group booking (index: %s)\n"
-msgstr ""
-"%s создал новую бронь группы (индекс: %s)\n"
+msgstr "%s создал новую бронь группы (индекс: %s)\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:4822
 #: ../Network/Receive/ServerType0.pm:2562
 #, perl-format
 msgid "Reserve index of %s has changed its settings\n"
-msgstr ""
-"Бронь с индексом %s изменила настройки\n"
+msgstr "Бронь с индексом %s изменила настройки\n"
 
 #: ../Network/Receive/kRO/Sakexe_0.pm:4829
 #: ../Network/Receive/ServerType0.pm:2569
 #, perl-format
 msgid "Deleted reserve group index %s\n"
-msgstr ""
-"Удалена бронь группы с индексом %s\n"
+msgstr "Удалена бронь группы с индексом %s\n"
 
 #: ../Network/Receive/kRO/Sakexe_2005_05_30a.pm:63
 #: ../Network/Receive/ServerType0.pm:1671
@@ -3833,7 +3807,8 @@ msgid ""
 "#  Name                                       Type        Amount          "
 "Price\n"
 msgstr ""
-"#  Название                                   Тип         Кол-во          Цена\n"
+"#  Название                                   Тип         Кол-во          "
+"Цена\n"
 
 #: ../Network/Receive/iRO.pm:91 ../Network/Receive/ServerType0.pm:4633
 #, perl-format
@@ -3843,7 +3818,8 @@ msgid ""
 "Price\n"
 msgstr ""
 "%s\n"
-"#   Название                                  Тип         Кол-во          Цена\n"
+"#   Название                                  Тип         Кол-во          "
+"Цена\n"
 
 #: ../Network/Receive/mRO.pm:48 ../Network/Receive/mRO.pm:59
 #: ../Network/Receive/mRO.pm:85 ../Network/Receive/mRO.pm:98
@@ -3917,8 +3893,7 @@ msgstr "Лидер пати теперь %s\n"
 
 #: ../Network/Receive/ServerType0.pm:2524
 msgid "-------------- Booking Search ---------------\n"
-msgstr ""
-"-------------- Поиск брони ---------------\n"
+msgstr "-------------- Поиск брони ---------------\n"
 
 #: ../Network/Receive/ServerType0.pm:2528
 msgid ""
@@ -4005,8 +3980,7 @@ msgstr "%s освобождён от молчанки."
 #: ../Network/Receive/ServerType0.pm:4087
 #, perl-format
 msgid "Auto disconnecting, %s have been muted for %s minutes!\n"
-msgstr ""
-"Авто-отключение: %s заглушили на %s минут!\n"
+msgstr "Авто-отключение: %s заглушили на %s минут!\n"
 
 #: ../Network/Receive/ServerType0.pm:4088
 #, perl-format
@@ -4041,14 +4015,12 @@ msgstr "Отключение из-за получения %d проф-уровн
 
 #: ../Network/Receive/ServerType0.pm:4326
 msgid "---------Equipment List--------\n"
-msgstr ""
-"---------Список снаряжения--------\n"
+msgstr "---------Список снаряжения--------\n"
 
 #: ../Network/Receive/ServerType0.pm:4327
 #, perl-format
 msgid "Name: %s\n"
-msgstr ""
-"Имя: %s\n"
+msgstr "Имя: %s\n"
 
 #: ../Network/Receive/ServerType0.pm:4570
 #, perl-format
@@ -4074,14 +4046,12 @@ msgstr ""
 #: ../Network/Receive/ServerType0.pm:4907
 #: ../Network/Receive/ServerType0.pm:4934
 msgid "EXP Rates: %s% (Base %s% + Premium %s% + Server %s% + Plus %s%) \n"
-msgstr ""
-"Рейты опыта: %s% (база %s% + премиум %s% + сервер %s% + плюс %s%) \n"
+msgstr "Рейты опыта: %s% (база %s% + премиум %s% + сервер %s% + плюс %s%) \n"
 
 #: ../Network/Receive/ServerType0.pm:4908
 #: ../Network/Receive/ServerType0.pm:4935
 msgid "Drop Rates: %s% (Base %s% + Premium %s% + Server %s% + Plus %s%) \n"
-msgstr ""
-"Рейты дропа: %s% (база %s% + премиум %s% + сервер %s% + плюс %s%) \n"
+msgstr "Рейты дропа: %s% (база %s% + премиум %s% + сервер %s% + плюс %s%) \n"
 
 #: ../Network/Receive/ServerType0.pm:4909
 #: ../Network/Receive/ServerType0.pm:4936
@@ -4137,8 +4107,7 @@ msgstr "%s has got %s (from Unknown type %d).\n"
 
 #: ../Network/Receive/ServerType0.pm:5686
 msgid "Failed to open Purchasing Store.\n"
-msgstr ""
-"Не удалось открыть магазин скупки.\n"
+msgstr "Не удалось открыть магазин скупки.\n"
 
 #: ../Network/Receive/ServerType0.pm:5688
 msgid ""
@@ -4159,7 +4128,8 @@ msgid ""
 "#   Name                                      Type        Amount          "
 "Price\n"
 msgstr ""
-"#   Название                                  Тип         Кол-во          Цена\n"
+"#   Название                                  Тип         Кол-во          "
+"Цена\n"
 
 #: ../Network/Receive/ServerType0.pm:5896
 #, perl-format
@@ -4169,14 +4139,12 @@ msgstr "Новый член гильдии: %s\n"
 #: ../Network/Receive/ServerType0.pm:5928
 #, perl-format
 msgid "index: %s para1: %s\n"
-msgstr ""
-"index: %s para1: %s\n"
+msgstr "index: %s para1: %s\n"
 
 #: ../Network/Receive/ServerType0.pm:5934
 #, perl-format
 msgid "id: %s msgid: %s\n"
-msgstr ""
-"id: %s msgid: %s\n"
+msgstr "id: %s msgid: %s\n"
 
 #: ../Network/Receive/ServerType17.pm:46
 msgid ""
@@ -4294,8 +4262,7 @@ msgstr "Запрос авторизации Game Guard\n"
 
 #: ../Network/DirectConnection.pm:407
 msgid "has timed out, please check your poseidon server !!\n"
-msgstr ""
-"истекло время ожидания, проверь свой сервер poseidon !!\n"
+msgstr "истекло время ожидания, проверь свой сервер poseidon !!\n"
 
 #: ../Network/DirectConnection.pm:408
 #, perl-format
@@ -4313,20 +4280,19 @@ msgstr "Отправляется закодированный пароль...\n"
 
 #: ../Network/DirectConnection.pm:466
 msgid "Auto disconnecting on MaxReconnections!\n"
-msgstr ""
-"Авто-отключение: превышено число переподключений!\n"
+msgstr "Авто-отключение: превышено число переподключений!\n"
 
 #: ../Network/DirectConnection.pm:467
 msgid ""
 "*** Exceeded the maximum number attempts to reconnect, auto disconnect! ***\n"
 msgstr ""
-"*** Превышено максимальное число попыток переподключения, авто-отключение! ***\n"
+"*** Превышено максимальное число попыток переподключения, авто-отключение! "
+"***\n"
 
 #: ../Network/DirectConnection.pm:471
 #, perl-format
 msgid "Timeout on Account Server, reconnecting. Wait %s seconds...\n"
-msgstr ""
-"Таймаут на сервере аккаунтов, переподключение. Ждите %s сек...\n"
+msgstr "Таймаут на сервере аккаунтов, переподключение. Ждите %s сек...\n"
 
 #: ../Network/DirectConnection.pm:494
 msgid "Connecting to Character Server...\n"
@@ -4361,14 +4327,12 @@ msgstr "Таймаут на Мап-сервере, подключение к А�
 #: ../Network/DirectConnection.pm:618 ../Network/DirectConnection.pm:633
 #: ../Network/Receive.pm:3051 ../Network/XKore.pm:241
 msgid "Auto disconnecting on Disconnect!\n"
-msgstr ""
-"Авто-отключение при разрыве связи!\n"
+msgstr "Авто-отключение при разрыве связи!\n"
 
 #: ../Network/DirectConnection.pm:619 ../Network/DirectConnection.pm:634
 #: ../Network/Receive.pm:3052 ../Network/XKore.pm:242
 msgid "*** You disconnected, auto disconnect! ***\n"
-msgstr ""
-"*** Связь разорвана, авто-отключение! ***\n"
+msgstr "*** Связь разорвана, авто-отключение! ***\n"
 
 #: ../Network/DirectConnection.pm:622
 #, perl-format
@@ -4447,8 +4411,7 @@ msgstr " Серверы "
 
 #: ../Network/Receive.pm:327
 msgid "#   Name                  Users  IP              Port\n"
-msgstr ""
-"#   Имя                   Игроки IP              Порт\n"
+msgstr "#   Имя                   Игроки IP              Порт\n"
 
 #: ../Network/Receive.pm:369
 #, perl-format
@@ -4563,8 +4526,7 @@ msgstr "   # Умение\n"
 #: ../Network/Receive.pm:1385
 #, perl-format
 msgid "Configured autoSpell (%s) not available.\n"
-msgstr ""
-"Настроенное autoSpell (%s) недоступно.\n"
+msgstr "Настроенное autoSpell (%s) недоступно.\n"
 
 #: ../Network/Receive.pm:1386
 msgid "Disable autoSpell_safe to use it anyway.\n"
@@ -4597,8 +4559,7 @@ msgstr " Портал "
 
 #: ../Network/Receive.pm:1528 ../Commands.pm:5555
 msgid "#  Place                           Map\n"
-msgstr ""
-"#  Место                           Карта\n"
+msgstr "#  Место                           Карта\n"
 
 #: ../Network/Receive.pm:1553
 #, perl-format
@@ -4637,41 +4598,34 @@ msgstr "Персонаж удалён.\n"
 
 #: ../Network/Receive.pm:1595
 msgid "Enter your 6-digit birthday (YYMMDD) (e.g: 801122).\n"
-msgstr ""
-"Введи 6-значную дату рождения (ГГММДД) (напр.: 801122).\n"
+msgstr "Введи 6-значную дату рождения (ГГММДД) (напр.: 801122).\n"
 
 #: ../Network/Receive.pm:1597
 msgid "Due to system settings, can not be deleted.\n"
-msgstr ""
-"Из-за настроек системы удалить нельзя.\n"
+msgstr "Из-за настроек системы удалить нельзя.\n"
 
 #: ../Network/Receive.pm:1599
 msgid "A database error has occurred.\n"
-msgstr ""
-"Произошла ошибка базы данных.\n"
+msgstr "Произошла ошибка базы данных.\n"
 
 #: ../Network/Receive.pm:1601
 msgid "You cannot delete this character at the moment.\n"
-msgstr ""
-"Сейчас этого персонажа нельзя удалить.\n"
+msgstr "Сейчас этого персонажа нельзя удалить.\n"
 
 #: ../Network/Receive.pm:1603
 msgid "Your entered birthday does not match.\n"
-msgstr ""
-"Введённая дата рождения не совпадает.\n"
+msgstr "Введённая дата рождения не совпадает.\n"
 
 #: ../Network/Receive.pm:1605
 msgid ""
 "Character Deletion has failed because you have entered an incorrect e-mail "
 "address.\n"
-msgstr ""
-"Удаление персонажа не удалось: введён неверный e-mail.\n"
+msgstr "Удаление персонажа не удалось: введён неверный e-mail.\n"
 
 #: ../Network/Receive.pm:1607
 #, perl-format
 msgid "An unknown error has occurred. Error number %d\n"
-msgstr ""
-"Произошла неизвестная ошибка. Номер ошибки %d\n"
+msgstr "Произошла неизвестная ошибка. Номер ошибки %d\n"
 
 #: ../Network/Receive.pm:1625
 msgid "Character is no longer scheduled to be deleted\n"
@@ -4693,20 +4647,17 @@ msgstr "Вы экипировали: %s (%d) x %s\n"
 #: ../Network/Receive.pm:1662
 #, perl-format
 msgid "%s was used to cast the skill\n"
-msgstr ""
-"%s использован для применения навыка\n"
+msgstr "%s использован для применения навыка\n"
 
 #: ../Network/Receive.pm:1664
 #, perl-format
 msgid "%s broke due to the refinement failed\n"
-msgstr ""
-"%s сломался из-за неудачного улучшения\n"
+msgstr "%s сломался из-за неудачного улучшения\n"
 
 #: ../Network/Receive.pm:1666
 #, perl-format
 msgid "%s used in a chemical reaction\n"
-msgstr ""
-"%s использован в химической реакции\n"
+msgstr "%s использован в химической реакции\n"
 
 #: ../Network/Receive.pm:1668
 #, perl-format
@@ -4721,20 +4672,17 @@ msgstr "%s перемещён в телегу\n"
 #: ../Network/Receive.pm:1672
 #, perl-format
 msgid "%s was sold\n"
-msgstr ""
-"%s продан\n"
+msgstr "%s продан\n"
 
 #: ../Network/Receive.pm:1674
 #, perl-format
 msgid "%s was consumed by Four Spirit Analysis skill\n"
-msgstr ""
-"%s израсходован навыком Four Spirit Analysis\n"
+msgstr "%s израсходован навыком Four Spirit Analysis\n"
 
 #: ../Network/Receive.pm:1676
 #, perl-format
 msgid "%s was consumed by an unknown reason (reason number %s)\n"
-msgstr ""
-"%s израсходован по неизвестной причине (номер причины %s)\n"
+msgstr "%s израсходован по неизвестной причине (номер причины %s)\n"
 
 #: ../Network/Receive.pm:1689
 msgid "Cart released.\n"
@@ -4848,20 +4796,17 @@ msgstr ""
 #: ../Network/Receive.pm:2141 ../Commands.pm:1106
 #, perl-format
 msgid "Cash Points: %sC - Kafra Points: %sC\n"
-msgstr ""
-"Очки Cash: %sC - очки Kafra: %sC\n"
+msgstr "Очки Cash: %sC - очки Kafra: %sC\n"
 
 #: ../Network/Receive.pm:2161
 #, perl-format
 msgid "Error while buying %s from cash shop. Error code: %s\n"
-msgstr ""
-"Ошибка при покупке %s в кэш-шопе. Код ошибки: %s\n"
+msgstr "Ошибка при покупке %s в кэш-шопе. Код ошибки: %s\n"
 
 #: ../Network/Receive.pm:2163
 #, perl-format
 msgid "Bought %s from cash shop. Current CASH: %s\n"
-msgstr ""
-"Куплено %s в кэш-шопе. Сейчас CASH: %s\n"
+msgstr "Куплено %s в кэш-шопе. Сейчас CASH: %s\n"
 
 #: ../Network/Receive.pm:2185
 #, perl-format
@@ -5113,8 +5058,7 @@ msgstr " Яйца, которые можно вылупить "
 
 #: ../Network/Receive.pm:2973
 msgid "Ready to use command 'pet [hatch|h] #'\n"
-msgstr ""
-"Можно использовать команду 'pet [hatch|h] #'\n"
+msgstr "Можно использовать команду 'pet [hatch|h] #'\n"
 
 #. Translation Comment: "[dist=$dist] $name ($player->{binID}): $emotion\n"
 #: ../Network/Receive.pm:2993
@@ -5139,13 +5083,11 @@ msgstr "[дист=%s] %s: %s\n"
 
 #: ../Network/Receive.pm:3067
 msgid "Auto disconnecting on ServerShutDown!\n"
-msgstr ""
-"Авто-отключение: сервер выключается!\n"
+msgstr "Авто-отключение: сервер выключается!\n"
 
 #: ../Network/Receive.pm:3068
 msgid "*** Server shutting down , auto disconnect! ***\n"
-msgstr ""
-"*** Сервер выключается, авто-отключение! ***\n"
+msgstr "*** Сервер выключается, авто-отключение! ***\n"
 
 #: ../Network/Receive.pm:3071
 msgid "Server shutting down\n"
@@ -5153,13 +5095,11 @@ msgstr "Сервер выключается.\n"
 
 #: ../Network/Receive.pm:3075
 msgid "Auto disconnecting on ServerClose!\n"
-msgstr ""
-"Авто-отключение: сервер закрыт!\n"
+msgstr "Авто-отключение: сервер закрыт!\n"
 
 #: ../Network/Receive.pm:3076
 msgid "*** Server is closed , auto disconnect! ***\n"
-msgstr ""
-"*** Сервер закрыт, авто-отключение! ***\n"
+msgstr "*** Сервер закрыт, авто-отключение! ***\n"
 
 #: ../Network/Receive.pm:3079
 msgid "Error: Server is closed\n"
@@ -5178,8 +5118,7 @@ msgstr ""
 
 #: ../Network/Receive.pm:3085
 msgid "*** DualLogin, auto disconnect! ***\n"
-msgstr ""
-"*** Двойной вход, авто-отключение! ***\n"
+msgstr "*** Двойной вход, авто-отключение! ***\n"
 
 #: ../Network/Receive.pm:3088 ../Network/Receive.pm:3092
 msgid "Critical Error: Dual login prohibited - Someone trying to login!\n"
@@ -5189,8 +5128,7 @@ msgstr ""
 #: ../Network/Receive.pm:3089
 #, perl-format
 msgid "Reconnecting, wait %s seconds...\n"
-msgstr ""
-"Переподключение, ждите %s сек...\n"
+msgstr "Переподключение, ждите %s сек...\n"
 
 #: ../Network/Receive.pm:3096
 msgid "Error: Out of sync with server\n"
@@ -5528,14 +5466,12 @@ msgstr "Локация сменилась на: %s (%s, %s).\n"
 #: ../Network/Receive.pm:3833
 #, perl-format
 msgid "%s are no longer: %s\n"
-msgstr ""
-"%s больше не: %s\n"
+msgstr "%s больше не: %s\n"
 
 #: ../Network/Receive.pm:3833
 #, perl-format
 msgid "%s is no longer: %s\n"
-msgstr ""
-"%s больше не: %s\n"
+msgstr "%s больше не: %s\n"
 
 #: ../Network/XKore.pm:51
 #, perl-format
@@ -5807,7 +5743,8 @@ msgid ""
 "According to the given NPC instructions, a menu item matching '%s' must now "
 "be selected, but no such menu item exists."
 msgstr ""
-"По идее надо выбрать пункт меню  '% s', но такого пункта меню не существует."
+"Согласно заданной последовательности разговора с NPC нужно выбрать пункт "
+"меню «%s», но такого пункта в меню нет."
 
 #: ../Task/TalkNPC.pm:282
 #, perl-format
@@ -6380,19 +6317,18 @@ msgid ""
 "Error in function 'cash buy': invalid item name or tables needs to be "
 "updated \n"
 msgstr ""
-"Ошибка в функции 'cash buy': неверное название предмета или таблицы нужно обновить \n"
+"Ошибка в функции 'cash buy': неверное название предмета или таблицы нужно "
+"обновить \n"
 
 #: ../Commands.pm:1090
 #, perl-format
 msgid "Buying %s from cash shop \n"
-msgstr ""
-"Покупка %s в кэш-шопе \n"
+msgstr "Покупка %s в кэш-шопе \n"
 
 #: ../Commands.pm:1094
 #, perl-format
 msgid "Not enough cash to buy item %s (%sC), we have %sC\n"
-msgstr ""
-"Не хватает cash на предмет %s (%sC), у нас %sC\n"
+msgstr "Не хватает cash на предмет %s (%sC), у нас %sC\n"
 
 #: ../Commands.pm:1112
 msgid "New"
@@ -6636,8 +6572,7 @@ msgstr ""
 #: ../Commands.pm:1415
 #, perl-format
 msgid "Config variables matching %s do not exist\n"
-msgstr ""
-"Параметров конфига, подходящих под %s, нет\n"
+msgstr "Параметров конфига, подходящих под %s, нет\n"
 
 #: ../Commands.pm:1416 ../Commands.pm:1427
 #, perl-format
@@ -6687,8 +6622,7 @@ msgstr ""
 #: ../Commands.pm:1486
 #, perl-format
 msgid "Unknown player [%s]. Player not nearby?\n"
-msgstr ""
-"Неизвестный игрок [%s]. Игрока нет рядом?\n"
+msgstr "Неизвестный игрок [%s]. Игрока нет рядом?\n"
 
 #: ../Commands.pm:1493
 msgid ""
@@ -7083,14 +7017,12 @@ msgstr "Ошибка: слуга не обнаружен.\n"
 #: ../Commands.pm:2135
 #, perl-format
 msgid "Homunculus is in rest, use skills '%s' (ss %d).\n"
-msgstr ""
-"Гомункул отдыхает, используй навыки '%s' (ss %d).\n"
+msgstr "Гомункул отдыхает, используй навыки '%s' (ss %d).\n"
 
 #: ../Commands.pm:2139
 #, perl-format
 msgid "Homunculus is dead, use skills '%s' (ss %d).\n"
-msgstr ""
-"Гомункул мёртв, используй навыки '%s' (ss %d).\n"
+msgstr "Гомункул мёртв, используй навыки '%s' (ss %d).\n"
 
 #: ../Commands.pm:2149
 msgid "Kills: "
@@ -7290,8 +7222,7 @@ msgstr ""
 
 #: ../Commands.pm:2382
 msgid "His homunculus has been named or not under conditions to be renamed!\n"
-msgstr ""
-"Его гомункул уже назван или не может быть переименован!\n"
+msgstr "Его гомункул уже назван или не может быть переименован!\n"
 
 #: ../Commands.pm:2386
 #, perl-format
@@ -8261,20 +8192,17 @@ msgstr "#    Название                            Координаты\n"
 #: ../Commands.pm:4104
 #, perl-format
 msgid "Files '%s' or '%s' does not exist.\n"
-msgstr ""
-"Файлов '%s' или '%s' не существует.\n"
+msgstr "Файлов '%s' или '%s' не существует.\n"
 
 #: ../Commands.pm:4108
 #, perl-format
 msgid "Recorded new portal (destination): %s (%s, %s) -> %s (%s, %s) [%s]\n"
-msgstr ""
-"Записан новый портал (назначение): %s (%s, %s) -> %s (%s, %s) [%s]\n"
+msgstr "Записан новый портал (назначение): %s (%s, %s) -> %s (%s, %s) [%s]\n"
 
 #: ../Commands.pm:4115
 #, perl-format
 msgid "Recorded new portal (destination): %s (%s, %s) -> %s (%s, %s)\n"
-msgstr ""
-"Записан новый портал (назначение): %s (%s, %s) -> %s (%s, %s)\n"
+msgstr "Записан новый портал (назначение): %s (%s, %s) -> %s (%s, %s)\n"
 
 #: ../Commands.pm:4134
 msgid ""
@@ -8634,8 +8562,7 @@ msgstr ""
 
 #: ../Commands.pm:4682
 msgid "Cannot get/add/close storage because storage is not opened\n"
-msgstr ""
-"Нельзя взять/добавить/закрыть: склад не открыт\n"
+msgstr "Нельзя взять/добавить/закрыть: склад не открыт\n"
 
 #: ../Commands.pm:4685
 msgid ""
@@ -9703,8 +9630,7 @@ msgstr "Параметр конфига '%s' уже равен: '%s'\n"
 #: ../Misc.pm:305
 #, perl-format
 msgid "Config '%s' is already *None*\n"
-msgstr ""
-"Параметр '%s' уже *None*\n"
+msgstr "Параметр '%s' уже *None*\n"
 
 #: ../Misc.pm:311
 #, perl-format
@@ -9832,8 +9758,7 @@ msgstr ""
 #: ../Misc.pm:1205 ../Misc.pm:1243
 #, perl-format
 msgid "Cannot select character \"%s\" that requested for deletion.\n"
-msgstr ""
-"Нельзя выбрать персонажа \"%s\", для которого запрошено удаление.\n"
+msgstr "Нельзя выбрать персонажа \"%s\", для которого запрошено удаление.\n"
 
 #: ../Misc.pm:1217
 msgid "Create a new character"
@@ -9855,8 +9780,7 @@ msgstr "Персонажи на данном аккаунте отсутству
 msgid ""
 "Please use the : \"conf char switch\" command, if you are switching your "
 "account.\n"
-msgstr ""
-"Если меняешь аккаунт, используй команду \"conf char switch\".\n"
+msgstr "Если меняешь аккаунт, используй команду \"conf char switch\".\n"
 
 #: ../Misc.pm:1234
 msgid "Please choose a character or an action."
@@ -9929,8 +9853,7 @@ msgstr "Подтверждение удаления"
 #: ../Misc.pm:1313
 #, perl-format
 msgid "Canceling delete request for character %s...\n"
-msgstr ""
-"Отмена запроса на удаление персонажа %s...\n"
+msgstr "Отмена запроса на удаление персонажа %s...\n"
 
 #: ../Misc.pm:1330 ../Misc.pm:1355
 #, perl-format
@@ -9940,8 +9863,7 @@ msgstr "Удаление персонажа %s...\n"
 #: ../Misc.pm:1334
 #, perl-format
 msgid "Character %s cannot be deleted yet. Please wait until %s\n"
-msgstr ""
-"Персонажа %s пока нельзя удалить. Подожди до %s\n"
+msgstr "Персонажа %s пока нельзя удалить. Подожди до %s\n"
 
 #: ../Misc.pm:1384
 msgid "** Exiting...\n"
@@ -10042,7 +9964,8 @@ msgid ""
 "Openkore will stay disconnected. Type \"connect\" in order to connect "
 "again.\n"
 msgstr ""
-"Openkore останется отключённым. Введи \"connect\", чтобы подключиться снова.\n"
+"Openkore останется отключённым. Введи \"connect\", чтобы подключиться "
+"снова.\n"
 
 #: ../Misc.pm:2354
 #, perl-format
@@ -10416,8 +10339,7 @@ msgstr ""
 #: ../Misc.pm:4527
 #, perl-format
 msgid "Invalid char in specified slot %d\n"
-msgstr ""
-"Неверный персонаж в слоте %d\n"
+msgstr "Неверный персонаж в слоте %d\n"
 
 #: ../Modules.pm:137 ../Modules.pm:149
 #, perl-format
