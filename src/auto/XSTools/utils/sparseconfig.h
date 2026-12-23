@@ -32,6 +32,24 @@
 	#define HASH_FUN_H   <hash_map>
 	// In windows-land, hash<> is called hash_compare<> (from xhash.h)
 	#define hash  hash_compare
+#elif defined(__APPLE__)
+	/* no <ext/hash_fun.h> in Apple's library: the only hash we need */
+	#ifndef SPARSE_HASH_APPLE
+	#define SPARSE_HASH_APPLE
+	#include <stddef.h>
+	namespace sparse_hash {
+		template <class T> struct hash;
+		template <> struct hash<const char *> {
+			size_t operator()(const char *s) const {
+				size_t h = 0;
+				for (; *s; ++s) h = 5 * h + (unsigned char) *s;
+				return h;
+			}
+		};
+	}
+	#endif
+	#define HASH_FUN_H <functional>
+	#define HASH_NAMESPACE sparse_hash
 #else
 	/* the location of <hash_fun.h>/<stl_hash_fun.h> */
 	#define HASH_FUN_H <ext/hash_fun.h>
@@ -51,7 +69,7 @@
 /* Puts following code inside the Google namespace */
 #define _START_GOOGLE_NAMESPACE_ namespace google {
 
-#ifndef _MSC_VER
+#if !defined(_MSC_VER) && !defined(__APPLE__)
 	#ifndef GCC_VERSION
 	#define GCC_VERSION (__GNUC__ * 10000 \
 						 + __GNUC_MINOR__ * 100 \

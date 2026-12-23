@@ -29,6 +29,14 @@
 #else
 	#include <sys/types.h>
 	#include <sys/socket.h>
+	// here, not inside the namespace below (macOS)
+	#include <netinet/in.h>
+	#include <arpa/inet.h>
+	#include <sys/poll.h>
+	#include <errno.h>
+	#include <stdio.h>
+	#include <string.h>
+	#include <assert.h>
 	#include <unistd.h>
 	#include "Unix/Socket.h"
 #endif
