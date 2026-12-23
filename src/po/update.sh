@@ -3,7 +3,7 @@
 # updates openkore.pot and *.po, and compiles *.po to .mo.
 set -e
 
-LANGUAGES="tl id pt zh_CN zh th ko ru de uk"
+LANGUAGES="tl id pt zh_CN zh th ko ru de uk es fr"
 
 
 echo "Extracting messages from source..."
