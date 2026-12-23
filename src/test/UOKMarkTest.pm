@@ -21,7 +21,12 @@ sub start {
 	is(Network::UOKMark::langIndex('C'), 0, "C is unknown (0)");
 	is(Network::UOKMark::langIndex(''), 0, "empty is unknown (0)");
 	is(Network::UOKMark::langIndex(undef), 0, "undef is unknown (0)");
-	is(Network::UOKMark::langIndex('tl'), 0, "a language not in the list is 0");
+	is(Network::UOKMark::langIndex('be_BY'), 32, "be is 32");
+	is(Network::UOKMark::langIndex('fil'), 36, "fil is 36");
+	is(Network::UOKMark::langIndex('tl_PH'), 36, "tl (the file code of Filipino) is fil (36)");
+	is(Network::UOKMark::langIndex('hr'), 39, "hr is 39");
+	is(Network::UOKMark::langIndex('fa_IR'), 40, "fa is 40");
+	is(Network::UOKMark::langIndex('eo'), 0, "a language not in the list is 0");
 
 	my ($rev, $lang, $mark) = Network::UOKMark::mapLoginFields('ru_RU.UTF-8');
 	is($rev, pack('v', Network::UOKMark::REVISION), "bytes 2-3: the revision");

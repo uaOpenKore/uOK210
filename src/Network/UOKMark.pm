@@ -25,7 +25,8 @@ use constant REVISION => 1;
 
 # Fixed, append-only: BornRok net::clientLangIndex and the server's
 # F_ClientLangName use the same order.
-our @LANGS = qw(en uk ru ar cs da de el es fi fr he hi hu id it ja ko nb nl pl pt ro sk sr sv th tr vi zh zh_TW);
+our @LANGS = qw(en uk ru ar cs da de el es fi fr he hi hu id it ja ko nb nl pl pt ro sk sr sv th tr vi zh zh_TW
+	be bg mk ms fil sw uz hr fa);
 
 ##
 # int Network::UOKMark::langIndex(String locale)
@@ -44,6 +45,7 @@ sub langIndex {
 		($lang) = $locale =~ /^([a-z]+)/;
 		return 0 if (!defined $lang);
 		$lang = 'nb' if ($lang eq 'no' || $lang eq 'nn');
+		$lang = 'fil' if ($lang eq 'tl');
 	}
 	for (my $i = 0; $i < @LANGS; $i++) {
 		return $i + 1 if ($LANGS[$i] eq $lang);
