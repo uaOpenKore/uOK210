@@ -1626,7 +1626,22 @@ sub friend_list {
 sub mercenary_init {
 	my ($self, $args) = @_;
 
-	$char->{mercenary} = Actor::get ($args->{ID}); # TODO: was it added to an actorList yet?
+	my $actor = Actor::get ($args->{ID});
+	unless ($actor->isa('Actor::Slave')) {
+		# Seen before we knew that it is ours: one that looks like a monster was taken for a monster
+		my $slave = new Actor::Slave (6017);
+		my $monster = $monstersList->getByID($args->{ID});
+		if ($monster) {
+			$slave->{$_} = $monster->{$_} foreach (grep { exists $monster->{$_} } qw(ID appear_time jobID type nameID lv
+				pos pos_to walk_speed time_move time_move_calc look));
+			AI::clear('attack') if (AI::inQueue('attack') && AI::args(AI::findAction('attack'))->{ID} eq $args->{ID});
+			$monstersList->remove($monster);
+			$slavesList->add($slave);
+		}
+		$slave->{ID} = $args->{ID};
+		$actor = $slave;
+	}
+	$char->{mercenary} = $actor;
 	$char->{mercenary}{map} = $field->baseName;
 	unless ($char->{slaves}{$char->{mercenary}{ID}}) {
 		AI::SlaveManager::addSlave ($char->{mercenary});

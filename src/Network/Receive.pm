@@ -465,6 +465,11 @@ sub actor_display {
 
 	}
 
+	# A mercenary may look like a monster (Disguise, Alice, Baby Desert Wolf...): ours is known by its ID
+	if ($char->{mercenary} && $char->{mercenary}{ID} eq $args->{ID}) {
+		$object_class = 'Actor::Slave';
+	}
+
 	unless (defined $object_class) {
 		if ($jobs_lut{$args->{type}}) {
 			unless ($args->{type} > 6000) {
@@ -509,6 +514,7 @@ sub actor_display {
 		if (!defined $actor) {
 			$actor = ($char->{slaves} && $char->{slaves}{$args->{ID}})
 			? $char->{slaves}{$args->{ID}} : new Actor::Slave ($args->{type});
+			$actor->{actorType} = 'Mercenary' if ($char->{mercenary} && $char->{mercenary}{ID} eq $args->{ID});
 
 			$actor->{appear_time} = time;
 			$actor->{name_given} = bytesToString($args->{name}) if exists $args->{name};
