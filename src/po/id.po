@@ -11252,3 +11252,50 @@ msgstr "%sTerhubung - %s"
 
 #~ msgid "%s are casting %s on %s (Delay: %sms)\n"
 #~ msgstr "%s melakukan cast %s pada %s (Delay: %sms)\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok does not answer.\n"
+msgstr "bProxy: BornRok tidak menjawab.\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: connecting to BornRok (%s:%s)... "
+msgstr "bProxy: menghubungkan ke BornRok (%s:%s)... "
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok closed the connection.\n"
+msgstr "bProxy: BornRok menutup koneksi.\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: BornRok speaks version %s, this bot version %s. Update the older one.\n"
+msgstr "bProxy: BornRok memakai versi %s, bot ini versi %s. Perbarui yang lebih lama.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: attached, waiting for a character in the game.\n"
+msgstr "bProxy: terhubung, menunggu karakter di dalam game.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: wrong login or password (bProxy_login, bProxy_password).\n"
+msgstr "bProxy: login atau sandi salah (bProxy_login, bProxy_password).\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: got the state of the character, the bot plays.\n"
+msgstr "bProxy: keadaan karakter diterima, bot bermain.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: the character left the game, waiting.\n"
+msgstr "bProxy: karakter keluar dari game, menunggu.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: paused in BornRok.\n"
+msgstr "bProxy: dijeda di BornRok.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: goes on.\n"
+msgstr "bProxy: lanjut.\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: %s on %s (%s, %s)\n"
+msgstr "bProxy: %s di %s (%s, %s)\n"

@@ -10617,3 +10617,50 @@ msgstr "%sNon connesso - %s"
 #, perl-format
 msgid "%sConnecting - %s"
 msgstr "%sConnessione - %s"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok does not answer.\n"
+msgstr "bProxy: BornRok non risponde.\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: connecting to BornRok (%s:%s)... "
+msgstr "bProxy: connessione a BornRok (%s:%s)... "
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok closed the connection.\n"
+msgstr "bProxy: BornRok ha chiuso la connessione.\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: BornRok speaks version %s, this bot version %s. Update the older one.\n"
+msgstr "bProxy: BornRok usa la versione %s, questo bot la versione %s. Aggiorna il più vecchio.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: attached, waiting for a character in the game.\n"
+msgstr "bProxy: collegato, in attesa di un personaggio in gioco.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: wrong login or password (bProxy_login, bProxy_password).\n"
+msgstr "bProxy: login o password errati (bProxy_login, bProxy_password).\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: got the state of the character, the bot plays.\n"
+msgstr "bProxy: stato del personaggio ricevuto, il bot gioca.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: the character left the game, waiting.\n"
+msgstr "bProxy: il personaggio ha lasciato il gioco, in attesa.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: paused in BornRok.\n"
+msgstr "bProxy: in pausa in BornRok.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: goes on.\n"
+msgstr "bProxy: riprende.\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: %s on %s (%s, %s)\n"
+msgstr "bProxy: %s su %s (%s, %s)\n"

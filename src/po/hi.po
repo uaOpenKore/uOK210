@@ -10471,3 +10471,50 @@ msgstr "%sकनेक्ट नहीं है - %s"
 #, perl-format
 msgid "%sConnecting - %s"
 msgstr "%sकनेक्ट हो रहा है - %s"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok does not answer.\n"
+msgstr "bProxy: BornRok जवाब नहीं दे रहा।\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: connecting to BornRok (%s:%s)... "
+msgstr "bProxy: BornRok से जुड़ रहा है (%s:%s)... "
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok closed the connection.\n"
+msgstr "bProxy: BornRok ने कनेक्शन बंद कर दिया।\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: BornRok speaks version %s, this bot version %s. Update the older one.\n"
+msgstr "bProxy: BornRok का संस्करण %s है, इस बॉट का %s। पुराने को अपडेट करें।\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: attached, waiting for a character in the game.\n"
+msgstr "bProxy: जुड़ गया, गेम में पात्र की प्रतीक्षा।\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: wrong login or password (bProxy_login, bProxy_password).\n"
+msgstr "bProxy: गलत लॉगिन या पासवर्ड (bProxy_login, bProxy_password)।\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: got the state of the character, the bot plays.\n"
+msgstr "bProxy: पात्र की स्थिति मिल गई, बॉट खेल रहा है।\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: the character left the game, waiting.\n"
+msgstr "bProxy: पात्र गेम से निकल गया, प्रतीक्षा।\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: paused in BornRok.\n"
+msgstr "bProxy: BornRok में रोका गया।\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: goes on.\n"
+msgstr "bProxy: जारी है।\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: %s on %s (%s, %s)\n"
+msgstr "bProxy: %s, %s पर (%s, %s)\n"

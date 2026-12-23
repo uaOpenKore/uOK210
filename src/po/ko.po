@@ -11164,3 +11164,50 @@ msgstr "%s 접속 중 - %s"
 #, fuzzy
 #~ msgid "Summary: %s\n"
 #~ msgstr "[파티] %s\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok does not answer.\n"
+msgstr "bProxy: BornRok이 응답하지 않습니다.\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: connecting to BornRok (%s:%s)... "
+msgstr "bProxy: BornRok에 연결 중 (%s:%s)... "
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok closed the connection.\n"
+msgstr "bProxy: BornRok이 연결을 닫았습니다.\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: BornRok speaks version %s, this bot version %s. Update the older one.\n"
+msgstr "bProxy: BornRok 버전은 %s, 이 봇의 버전은 %s입니다. 오래된 쪽을 업데이트하세요.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: attached, waiting for a character in the game.\n"
+msgstr "bProxy: 연결됨, 게임 속 캐릭터를 기다리는 중.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: wrong login or password (bProxy_login, bProxy_password).\n"
+msgstr "bProxy: 로그인 또는 비밀번호가 틀렸습니다 (bProxy_login, bProxy_password).\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: got the state of the character, the bot plays.\n"
+msgstr "bProxy: 캐릭터 상태를 받았습니다. 봇이 플레이합니다.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: the character left the game, waiting.\n"
+msgstr "bProxy: 캐릭터가 게임을 나갔습니다. 대기 중.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: paused in BornRok.\n"
+msgstr "bProxy: BornRok에서 일시정지됨.\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: goes on.\n"
+msgstr "bProxy: 계속합니다.\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: %s on %s (%s, %s)\n"
+msgstr "bProxy: %s, %s (%s, %s)\n"

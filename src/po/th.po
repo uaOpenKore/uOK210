@@ -11113,3 +11113,50 @@ msgstr "%s กำลังเชื่อมต่อ - %s"
 #, fuzzy
 #~ msgid "Summary: %s\n"
 #~ msgstr "[สมาชิกปาร์ตี้] %s\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok does not answer.\n"
+msgstr "bProxy: BornRok ไม่ตอบสนอง\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: connecting to BornRok (%s:%s)... "
+msgstr "bProxy: กำลังเชื่อมต่อ BornRok (%s:%s)... "
+
+#: ../Network/BProxy.pm
+msgid "bProxy: BornRok closed the connection.\n"
+msgstr "bProxy: BornRok ปิดการเชื่อมต่อ\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: BornRok speaks version %s, this bot version %s. Update the older one.\n"
+msgstr "bProxy: BornRok ใช้เวอร์ชัน %s บอทนี้ใช้เวอร์ชัน %s โปรดอัปเดตตัวที่เก่ากว่า\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: attached, waiting for a character in the game.\n"
+msgstr "bProxy: เชื่อมต่อแล้ว กำลังรอตัวละครในเกม\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: wrong login or password (bProxy_login, bProxy_password).\n"
+msgstr "bProxy: ชื่อผู้ใช้หรือรหัสผ่านผิด (bProxy_login, bProxy_password)\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: got the state of the character, the bot plays.\n"
+msgstr "bProxy: ได้รับสถานะตัวละครแล้ว บอทกำลังเล่น\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: the character left the game, waiting.\n"
+msgstr "bProxy: ตัวละครออกจากเกม กำลังรอ\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: paused in BornRok.\n"
+msgstr "bProxy: หยุดชั่วคราวใน BornRok\n"
+
+#: ../Network/BProxy.pm
+msgid "bProxy: goes on.\n"
+msgstr "bProxy: เล่นต่อ\n"
+
+#: ../Network/BProxy.pm
+#, perl-format
+msgid "bProxy: %s on %s (%s, %s)\n"
+msgstr "bProxy: %s ที่ %s (%s, %s)\n"

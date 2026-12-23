@@ -324,7 +324,11 @@ sub initNetworking {
 	eval {
 		$clientPacketHandler = Network::ClientReceive->new;
 		
-		if ($XKore_version eq "1") {
+		if ($config{bProxy}) {
+			# Play the character of a running BornRok client, over its connection
+			require Network::BProxy;
+			$net = new Network::BProxy;
+		} elsif ($XKore_version eq "1") {
 			# Inject DLL to running Ragnarok process
 			require Network::XKore;
 			$net = new Network::XKore;
@@ -397,7 +401,7 @@ sub initPortalsDatabase {
 }
 
 sub promptFirstTimeInformation {
-	if ($net->version != 1) {
+	if ($net->version != 1 && !$config{bProxy}) {	# with bProxy BornRok is the one to log in
 		my $msg;
 		if (!$config{username}) {
 			$msg = $interface->query(T("Please enter your Ragnarok Online username."));
@@ -765,7 +769,8 @@ sub mainLoop_initialized {
 	Benchmark::begin("mainLoop_part2") if DEBUG;
 
 	# Process AI
-	if ($net->getState() == Network::IN_GAME && timeOut($timeout{ai}) && $net->serverAlive()) {
+	my $held = $net->can('held') && $net->held();	# bProxy: the player has the character in hand
+	if (!$held && $net->getState() == Network::IN_GAME && timeOut($timeout{ai}) && $net->serverAlive()) {
 		Misc::checkValidity("AI (pre)");
 		Benchmark::begin("ai") if DEBUG;
 		AI::CoreLogic::iterate();
@@ -777,7 +782,7 @@ sub mainLoop_initialized {
 		return if $quit;
 	}
 	Misc::checkValidity("mainLoop_part2.1");
-	$taskManager->iterate();
+	$taskManager->iterate() unless ($held);
 
 	Benchmark::end("mainLoop_part2") if DEBUG;
 	Benchmark::begin("mainLoop_part3") if DEBUG;

@@ -14,6 +14,15 @@ sex
 serverType 5
 macro_orphans reregister
 
+######## bProxy: play the character of a running BornRok client ########
+
+# Address and port shown in the bProxy window of BornRok, for example 127.0.0.1:6900. Leave it empty to log in
+# to the server as usual. With bProxy the bot uses the character that is in the game: username, password, server
+# and char above are not needed. Change these settings before the start of the bot.
+bProxy
+bProxy_login bLogin
+bProxy_password bPassword
+
 # It is not advised to set secureAdminPassword if you're using Xkore 2
 secureAdminPassword 0
 adminPassword brawraid
