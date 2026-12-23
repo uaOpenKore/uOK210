@@ -324,7 +324,7 @@ sub initNetworking {
 	eval {
 		$clientPacketHandler = Network::ClientReceive->new;
 		
-		if ($config{bProxy}) {
+		if ($config{bProxy} || $ENV{BORNROK_BOT}) {
 			# Play the character of a running BornRok client, over its connection
 			require Network::BProxy;
 			$net = new Network::BProxy;
@@ -383,7 +383,7 @@ sub initPortalsDatabase {
 	Log::message(T("Checking for new portals... "));
 	if (compilePortals_check()) {
 		Log::message(T("found new portals!\n"));
-		my $choice = $config{portalCompile} ? 0 : $interface->showMenu(
+		my $choice = $config{portalCompile} || $ENV{BORNROK_BOT} ? 0 : $interface->showMenu(
 			T("New portals have been added to the portals database. " .
 			"The portals database must be compiled before the new portals can be used. " .
 			"Would you like to compile portals now?\n"),
@@ -401,7 +401,7 @@ sub initPortalsDatabase {
 }
 
 sub promptFirstTimeInformation {
-	if ($net->version != 1 && !$config{bProxy}) {	# with bProxy BornRok is the one to log in
+	if ($net->version != 1 && !$config{bProxy} && !$ENV{BORNROK_BOT}) {	# with bProxy BornRok is the one to log in
 		my $msg;
 		if (!$config{username}) {
 			$msg = $interface->query(T("Please enter your Ragnarok Online username."));
@@ -563,7 +563,7 @@ sub finalInitialization {
 # Calculate next random restart time.
 # The restart time will be autoRestartMin + rand(autoRestartSeed)
 sub initRandomRestart {
-	if ($config{'autoRestart'}) {
+	if ($config{'autoRestart'} && !$ENV{BORNROK_BOT}) {
 		my $autoRestart = $config{'autoRestartMin'} + int(rand $config{'autoRestartSeed'});
 		message TF("Next restart in %s\n", timeConvert($autoRestart)), "system";
 		configModify("autoRestart", $autoRestart, 1);
@@ -794,7 +794,7 @@ sub mainLoop_initialized {
 
 	###### Other stuff that's run in the main loop #####
 
-	if ($config{'autoRestart'} && time - $KoreStartTime > $config{'autoRestart'}
+	if ($config{'autoRestart'} && !$ENV{BORNROK_BOT} && time - $KoreStartTime > $config{'autoRestart'}
 	 && $net->getState() == Network::IN_GAME && !AI::inQueue(qw/attack take items_take/)) {
 		message T("\nAuto-restarting!!\n"), "system";
 

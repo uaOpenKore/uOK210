@@ -3970,7 +3970,10 @@ sub checkSelfCondition {
 	}
 
 	# check skill use SP if this is a 'use skill' condition
-	if ($prefix =~ /skill|attackComboSlot/i) {
+	if ($config{$prefix."_fromItem"} && $prefix =~ /skill|attackComboSlot/i) {
+		# the item casts the skill: neither the skill nor its SP is needed (see processSkillUse)
+		return 0 if (!$char->inventory->isReady() || !$char->inventory->getByName($config{$prefix."_fromItem"}));
+	} elsif ($prefix =~ /skill|attackComboSlot/i) {
 		my $skill = Skill->new(auto => $config{$prefix});
 		return 0 unless ($char->getSkillLevel($skill)
 						|| $config{$prefix."_equip_leftAccessory"}

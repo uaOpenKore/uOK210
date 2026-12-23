@@ -1994,7 +1994,9 @@ sub item_skill {
 	my $skill = new Skill(idn => $skillID, level => $skillLv);
 	message TF("Permitted to use %s (%d), level %d\n", $skill->getName, $skill->getIDN, $skill->getLevel);
 
-	unless ($config{noAutoSkill}) {
+	# the item was used for a skill of the AI (fromItem): that one knows the target
+	my $wanted = AI::action eq 'skill_use' && AI::args->{itemUsed} && AI::args->{skillHandle} eq $skill->getHandle();
+	unless ($config{noAutoSkill} || $wanted) {
 		$messageSender->sendSkillUse($skillID, $skillLv, $accountID);
 		undef $char->{permitSkill};
 	} else {

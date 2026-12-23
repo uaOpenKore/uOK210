@@ -675,6 +675,23 @@ sub processSkillUse {
 				AI::suspend;
 				stand();
 
+			# A scroll casts it (fromItem): use the item, the server then permits the skill
+			} elsif (!$args->{skill_used} && $args->{prefix} && $config{"$args->{prefix}_fromItem"}
+			  && !($char->{permitSkill} && $char->{permitSkill}->getHandle() eq $args->{skillHandle})) {
+				if (!$args->{itemUsed}) {
+					my $item = $char->inventory->getByName($config{"$args->{prefix}_fromItem"});
+					if (!$item) {
+						AI::dequeue;
+						${$args->{ret}} = 'no item' if ($args->{ret});
+						last SKILL_USE;
+					}
+					$args->{itemUsed} = { time => time, timeout => 2 };
+					$item->use();
+				} elsif (timeOut($args->{itemUsed})) {
+					AI::dequeue;
+					${$args->{ret}} = 'item timeout' if ($args->{ret});
+				}
+
 			# Use skill if we haven't done so yet
 			} elsif (!$args->{skill_used}) {
 				my $handle = $args->{skillHandle};
@@ -691,6 +708,7 @@ sub processSkillUse {
 					last SKILL_USE;
 				}
 
+				$args->{lv} = $char->{permitSkill}->getLevel() if ($args->{itemUsed} && $char->{permitSkill}->getLevel());
 				$args->{skill_used} = 1;
 				$args->{giveup}{time} = time;
 

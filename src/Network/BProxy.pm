@@ -17,6 +17,11 @@
 # BornRok decides whose turn it is: while the player does something, has the
 # bot paused or a map loads, the AI stands still (see held()).
 #
+# BornRok can also start this bot itself (its bot window). Then the address
+# and the password come in the environment variable BORNROK_BOT
+# ("host:port login password") instead of config.txt, the commands typed in
+# the window come over the same connection, and the bot ends with BornRok.
+#
 # The protocol is described in BornRok's docs/bproxy.md. A frame is
 # u8 type, u32le length, payload.
 package Network::BProxy;
@@ -36,7 +41,7 @@ use Network::Send ();
 use Plugins;
 use Utils qw(dataWaiting timeOut existsInList);
 use Utils::Exceptions;
-use I18N qw(bytesToString);
+use I18N qw(bytesToString UTF8ToString);
 use Translation;
 use Field;
 use Actor::You;
@@ -63,6 +68,23 @@ sub new {
 	$self->{hold} = LOADING;
 	$self->{nextTry} = 0;
 	return $self;
+}
+
+##
+# boolean Network::BProxy::inUse()
+#
+# Whether the bot has to play over a BornRok client.
+sub inUse {
+	return $config{bProxy} || $ENV{BORNROK_BOT};
+}
+
+# Address, login and password.
+sub _settings {
+	return split / /, $ENV{BORNROK_BOT} if ($ENV{BORNROK_BOT});
+	my ($login, $password) = @config{qw(bProxy_login bProxy_password)};
+	$login = 'bLogin' if (!defined $login || $login eq '');
+	$password = 'bPassword' if (!defined $password || $password eq '');
+	return ($config{bProxy}, $login, $password);
 }
 
 ##
@@ -124,12 +146,13 @@ sub checkConnection {
 	return if (time < $self->{nextTry});
 	$self->{nextTry} = time + RETRY;
 
-	my ($host, $port) = split /:/, $config{bProxy}, 2;
+	my ($host, $port) = split /:/, (_settings())[0], 2;
 	$port ||= DEFAULT_PORT;
 	message TF("bProxy: connecting to BornRok (%s:%s)... ", $host, $port), "connection";
 	my $sock = new IO::Socket::INET(PeerAddr => $host, PeerPort => $port, Proto => 'tcp', Timeout => 4);
 	if (!$sock) {
 		error TF("couldn't connect: %s (error code %d)\n", "$!", int($!)), "connection";
+		$quit = 1 if ($ENV{BORNROK_BOT});
 		return;
 	}
 	message T("connected\n"), "connection";
@@ -192,8 +215,7 @@ sub _onFrame {
 			$self->{nextTry} = time + 60;
 			return;
 		}
-		my $login = defined $config{bProxy_login} && $config{bProxy_login} ne '' ? $config{bProxy_login} : 'bLogin';
-		my $password = defined $config{bProxy_password} && $config{bProxy_password} ne '' ? $config{bProxy_password} : 'bPassword';
+		my (undef, $login, $password) = _settings();
 		my $secret = "$login\n$password";
 		utf8::encode($secret) if (utf8::is_utf8($secret));
 		$self->_send('L', md5($nonce . $secret));
@@ -207,6 +229,10 @@ sub _onFrame {
 			$self->_drop();
 			$self->{nextTry} = time + 30;
 		}
+
+	} elsif ($type eq 'C') {
+		my $line = eval { UTF8ToString($payload) };
+		$interface->queueInput($line) if (defined $line && $ENV{BORNROK_BOT} && $interface->can('queueInput'));
 
 	} elsif ($type eq 'P') {
 		$self->_onHold(unpack('C', $payload));
@@ -338,7 +364,8 @@ sub _drop {
 	$self->{buf} = '';
 	$self->{attached} = $self->{broken} = 0;
 	$self->{hold} = LOADING;
-	$self->{nextTry} = time + RETRY;
+	$self->{nextTry} = $self->{since} ? time + RETRY : 0;	# at once the first time
+	$quit = 1 if ($ENV{BORNROK_BOT} && $self->{since});	# BornRok is gone or has let go of its bot
 	$self->_leaveGame();
 }
 

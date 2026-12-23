@@ -2,7 +2,8 @@
 package Macro::Parser;
 
 use strict;
-use encoding 'utf8';
+# gone in newer Perls, where macros work without it
+BEGIN { if ($] < 5.018) { require encoding; encoding->import('utf8'); } }
 
 require Exporter;
 our @ISA = qw(Exporter);
