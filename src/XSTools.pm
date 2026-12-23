@@ -67,6 +67,11 @@ sub bootModule {
 	$symbolName = "boot_$symbolName";
 
 	boot();
+	{
+		# A static Perl (the bot of BornRok) has XSTools linked in
+		no strict 'refs';
+		return &{"${module}::bootstrap"}($module) if (defined &{"${module}::bootstrap"});
+	}
 	my $symbol = DynaLoader::dl_find_symbol_anywhere($symbolName);
 	if (!$symbol) {
 		XSTools::LoadException->throw(error => "Unable to find symbol $symbolName");
