@@ -32,8 +32,8 @@
 	#define HASH_FUN_H   <hash_map>
 	// In windows-land, hash<> is called hash_compare<> (from xhash.h)
 	#define hash  hash_compare
-#elif defined(__APPLE__)
-	/* no <ext/hash_fun.h> in Apple's library: the only hash we need */
+#elif defined(__APPLE__) || defined(__ANDROID__)
+	/* no <ext/hash_fun.h> in libc++: the only hash we need */
 	#ifndef SPARSE_HASH_APPLE
 	#define SPARSE_HASH_APPLE
 	#include <stddef.h>
@@ -69,7 +69,7 @@
 /* Puts following code inside the Google namespace */
 #define _START_GOOGLE_NAMESPACE_ namespace google {
 
-#if !defined(_MSC_VER) && !defined(__APPLE__)
+#if !defined(_MSC_VER) && !defined(__APPLE__) && !defined(__ANDROID__)
 	#ifndef GCC_VERSION
 	#define GCC_VERSION (__GNUC__ * 10000 \
 						 + __GNUC_MINOR__ * 100 \
