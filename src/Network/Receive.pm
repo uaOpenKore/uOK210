@@ -465,8 +465,11 @@ sub actor_display {
 
 	}
 
-	# A mercenary may look like a monster (Disguise, Alice, Baby Desert Wolf...): ours is known by its ID
-	if ($char->{mercenary} && $char->{mercenary}{ID} eq $args->{ID}) {
+	# A mercenary may look like a monster (Disguise, Alice, Baby Desert Wolf...): ours is known by its ID,
+	# anybody's is marked by our server in the byte that is a player's karma
+	if (($char->{mercenary} && $char->{mercenary}{ID} eq $args->{ID})
+		|| $slavesList->getByID($args->{ID})	# 0086 has no such byte
+		|| ($args->{stance} == 100 && $args->{type} >= 1000 && $args->{type} < 4000)) {
 		$object_class = 'Actor::Slave';
 	}
 
