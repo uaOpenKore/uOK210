@@ -34,6 +34,7 @@ use ChatQueue;
 use I18N;
 use Utils::Benchmark;
 use Utils::HttpReader;
+use Utils::LazyTable;
 
 
 #######################################
@@ -227,7 +228,7 @@ sub loadDataFiles {
 	Settings::addTableFile('items.txt',
 		loader => [\&parseROLUT, \%items_lut]);
 	Settings::addTableFile('itemsdescriptions.txt',
-		loader => [\&parseRODescLUT, \%itemsDesc_lut], mustExist => 0);
+		loader => [Utils::LazyTable::loader(\&parseRODescLUT), \%itemsDesc_lut], mustExist => 0);
 	Settings::addTableFile('itemslots.txt',
 		loader => [\&parseROSlotsLUT, \%itemSlots_lut]);
 	Settings::addTableFile('itemslotcounttable.txt',
@@ -257,7 +258,7 @@ sub loadDataFiles {
 	Settings::addTableFile('spells.txt',
 		loader => [\&parseDataFile2, \%spells_lut]);
 	Settings::addTableFile('skillsdescriptions.txt',
-		loader => [\&parseRODescLUT, \%skillsDesc_lut], mustExist => 0);
+		loader => [Utils::LazyTable::loader(\&parseRODescLUT), \%skillsDesc_lut], mustExist => 0);
 	Settings::addTableFile('skillssp.txt',
 		loader => \&Skill::StaticInfo::parseSPDatabase);
 	Settings::addTableFile('STATUS_id_handle.txt', loader => [\&parseDataFile2, \%statusHandle]);
@@ -510,20 +511,19 @@ sub finalInitialization {
 		$taskManager->add($_->new);
 	}
 
+	# Protect various stuff from autovivification: $monsters{$ID}{name} for a monster
+	# that is already gone must not leave a nameless ghost in %monsters.
+	require Utils::ActorHashTie;
+	tie %items, 'Tie::ActorHash';
+	tie %monsters, 'Tie::ActorHash';
+	tie %players, 'Tie::ActorHash';
+	tie %pets, 'Tie::ActorHash';
+	tie %npcs, 'Tie::ActorHash';
+	tie %portals, 'Tie::ActorHash';
+	tie %slaves, 'Tie::ActorHash';
 	if (DEBUG) {
-		# protect various stuff from autovivification
-		
 		require Utils::BlessedRefTie;
 		tie $char, 'Tie::BlessedRef';
-		
-		require Utils::ActorHashTie;
-		tie %items, 'Tie::ActorHash';
-		tie %monsters, 'Tie::ActorHash';
-		tie %players, 'Tie::ActorHash';
-		tie %pets, 'Tie::ActorHash';
-		tie %npcs, 'Tie::ActorHash';
-		tie %portals, 'Tie::ActorHash';
-		tie %slaves, 'Tie::ActorHash';
 	}
 
 	$itemsList = new ActorList('Actor::Item');
@@ -701,7 +701,7 @@ sub initMapChangeVars {
 		$Settings::chat_log_file     = substr($Settings::chat_log_file,    0, length($Settings::chat_log_file)    - 4) . "$logAppend.txt";
 		$Settings::storage_log_file  = substr($Settings::storage_log_file, 0, length($Settings::storage_log_file) - 4) . "$logAppend.txt";
 		$Settings::shop_log_file     = substr($Settings::shop_log_file,    0, length($Settings::shop_log_file)    - 4) . "$logAppend.txt";
-		$Settings::monster_log_file  = substr($Settings::monster_log_file, 0, length($Settings::monster_log_log)  - 4) . "$logAppend.txt";
+		$Settings::monster_log_file  = substr($Settings::monster_log_file, 0, length($Settings::monster_log_file) - 4) . "$logAppend.txt";
 		$Settings::item_log_file     = substr($Settings::item_log_file,    0, length($Settings::item_log_file)    - 4) . "$logAppend.txt";
 	}
 }
@@ -880,13 +880,15 @@ sub mainLoop_initialized {
 	Misc::checkValidity("mainLoop_part2.4");
 	
 	# Set interface title
+	our $titleTime;
+	return unless (timeOut($titleTime, 0.25));
+	$titleTime = time;
 	my $charName;
 	my $title;
 	$charName = "$char->{name}: " if ($char);
 	if ($net->getState() == Network::IN_GAME) {
 		my ($basePercent, $jobPercent, $weight, $pos);
 
-		assert(defined $char);
 		$basePercent = sprintf("%.2f", $char->{exp} / $char->{exp_max} * 100) if ($char->{exp_max});
 		$jobPercent = sprintf("%.2f", $char->{exp_job} / $char->{exp_job_max} * 100) if ($char->{exp_job_max});
 		$weight = int($char->{weight} / $char->{weight_max} * 100) . "%" if ($char->{weight_max});

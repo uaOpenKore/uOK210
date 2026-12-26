@@ -10,7 +10,7 @@ use List::MoreUtils;
 use Test::More qw(no_plan);
 my @tests = qw(
     Utils::TextReaderTest
-	CallbackListTest ObjectListTest ActorListTest WhirlpoolTest RijndaelTest
+	CallbackListTest ObjectListTest ActorListTest ActorHashTieTest WhirlpoolTest RijndaelTest
 	SetTest SkillTest InventoryListTest
 	ItemsTest
 	TaskManagerTest TaskWithSubtaskTest TaskChainedTest

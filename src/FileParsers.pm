@@ -626,7 +626,7 @@ sub parsePortalsLOS {
 			my $x = shift @args;
 			my $y = shift @args;
 			for (my $i = 0; $i < @args; $i += 4) {
-				$$r_hash{"$map $x $y"}{"$args[$i] $args[$i+1] $args[$i+2]"} = $args[$i+3];
+				$$r_hash{"$map $x $y"}{"$args[$i] $args[$i+1] $args[$i+2]"} = $args[$i+3] + 0;	# a number takes less memory than its text
 			}
 		}
 	}
@@ -722,6 +722,10 @@ sub parseRODescLUT {
 		$_ = $reader->readLine;
 		s/\r//g;
 		if (/^#/) {
+			if (defined $IDdesc) {
+				$IDdesc =~ s/\^......//g;
+				$IDdesc =~ s/_/--------------/g;
+			}
 			$$r_hash{$ID} = $IDdesc;
 			undef $ID;
 			undef $IDdesc;
@@ -729,8 +733,6 @@ sub parseRODescLUT {
 			($ID) = /([\s\S]+)#/;
 		} else {
 			$IDdesc .= $_;
-			$IDdesc =~ s/\^......//g;
-			$IDdesc =~ s/_/--------------/g;
 		}
 	}
 	return 1;
@@ -1276,7 +1278,6 @@ sub writeSectionedFileIntact {
 			push @lines, "$key $value";
 		}
 	}
-	close FILE;
 
 	open(FILE, ">:utf8", $file);
 	print FILE join("\n", @lines) . "\n";

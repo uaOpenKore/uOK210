@@ -31,7 +31,7 @@ use AI;
 use Globals;
 #use Settings;
 use Log qw(message warning error debug);
-use FileParsers qw(updateMonsterLUT updateNPCLUT);
+use FileParsers qw(updateMonsterLUT updateNPCLUT writeSectionedFileIntact);
 use I18N qw(bytesToString stringToBytes);
 use Interface;
 use Network;
@@ -1714,7 +1714,8 @@ sub revolving_entity {
 	# Monk Spirits or Gunslingers' coins or senior ninja
 	my $sourceID = $args->{sourceID};
 	my $entityNum = $args->{entity};
-	my $entityElement = $elements_lut{$args->{type}} if ($args->{type} && $entityNum);
+	my $entityElement;
+	$entityElement = $elements_lut{$args->{type}} if ($args->{type} && $entityNum);
 	my $entityType;
 
 	my $actor = Actor::get($sourceID);
@@ -3238,8 +3239,7 @@ sub gameguard_grant {
 		message T("Server granted login request to account server\n"), "poseidon";
 	} else {
 		message T("Server granted login request to char/map server\n"), "poseidon";
-		# FIXME
-		change_to_constate25() if ($config{'gameGuard'} eq "2");
+		$self->change_to_constate25() if ($config{'gameGuard'} eq "2");
 	}
 	$net->setState(1.3) if ($net->getState() == 1.2);
 }
@@ -3505,7 +3505,7 @@ sub item_used {
 
 				$hook_args{item} = $item;
 				$hook_args{invIndex} = $item->{invIndex};
-				$hook_args{name} => $item->{name};
+				$hook_args{name} = $item->{name};
 				$hook_args{amount} = $amount;
 
 			} else {

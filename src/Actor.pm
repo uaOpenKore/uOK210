@@ -50,6 +50,8 @@ use Task::Timeout;
 # acts the same as
 #     print $actor->nameString;
 use overload '""' => \&_nameString;
+# Without this, every "if ($actor)" builds the actor's (translated) name first.
+use overload 'bool' => sub { 1 };
 # The eq operator checks whether two variables refer to compatible objects.
 use overload 'eq' => \&_eq;
 use overload 'ne' => \&_ne;
@@ -471,7 +473,7 @@ sub blockDistance {
 sub snipable {
 	my ($self) = @_;
 
-	return checkLineSnipable($char->position, $self->position);
+	return Misc::checkLineSnipable($char->position, $self->position);
 }
 
 ##

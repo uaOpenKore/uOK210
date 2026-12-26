@@ -649,18 +649,21 @@ sub checkLineWalkable {
 	my $min_obstacle_size = shift;
 	$min_obstacle_size = 5 if (!defined $min_obstacle_size);
 
-	my $dist = round(distance($from, $to));
-	my %vec;
+	# This runs for every monster on the screen all the time, hence no moveAlongVector()
+	# for each step.
+	my ($x, $y) = ($from->{x}, $from->{y});
+	my ($dx, $dy) = ($to->{x} - $x, $to->{y} - $y);
+	my $length = sqrt($dx * $dx + $dy * $dy) or return 1;
+	my $dist = round($length);
+	$dx /= $length;
+	$dy /= $length;
 
-	getVector(\%vec, $to, $from);
 	# Simulate walking from $from to $to
 	for (my $i = 1; $i < $dist; $i++) {
-		my %p;
-		moveAlongVector(\%p, $from, \%vec, $i);
-		$p{x} = int $p{x};
-		$p{y} = int $p{y};
+		my ($px, $py) = (int round($x + $dx * $i), int round($y + $dy * $i));
 
-		if ( !$field->isWalkable($p{x}, $p{y}) ) {
+		if ( !$field->isWalkable($px, $py) ) {
+			my %p = (x => $px, y => $py);
 			# The current spot is not walkable. Check whether
 			# this the obstacle is small enough.
 			if (checkWallLength(\%p, -1,  0, $min_obstacle_size) || checkWallLength(\%p,  1, 0, $min_obstacle_size)
@@ -683,12 +686,13 @@ sub checkWallLength {
 	my $x = $pos->{x};
 	my $y = $pos->{y};
 	my $len = 0;
-	do {
+	while (1) {
 		last if ($x < 0 || $x >= $field->width || $y < 0 || $y >= $field->height);
 		$x += $dx;
 		$y += $dy;
 		$len++;
-	} while (!$field->isWalkable($x, $y) && $len < $length);
+		last if ($len >= $length || $field->isWalkable($x, $y));
+	}
 	return $len >= $length;
 }
 
@@ -1945,7 +1949,8 @@ sub itemName {
 		}
 	}
 
-	my $numSlots = $itemSlotCount_lut{$item->{nameID}} if ($prefix eq "");
+	my $numSlots;
+	$numSlots = $itemSlotCount_lut{$item->{nameID}} if ($prefix eq "");
 
 	my $display = "";
 	$display .= T("BROKEN ") if $item->{broken};
@@ -1963,11 +1968,14 @@ sub itemNameToID {
 	return if !$itemName;
 	$itemName =~ s/^[\t\s]*//;	# Remove leading tabs and whitespace
 	$itemName =~ s/\s+$//g;	# Remove trailing whitespace
+	# Several items can have the same name: always give the same one, the lowest ID.
+	my $found;
 	for my $hashID (keys %items_lut) {
-		if ($itemName eq lc($items_lut{$hashID})) {
-			return $hashID;
+		if ($itemName eq lc($items_lut{$hashID}) && (!defined $found || $hashID < $found)) {
+			$found = $hashID;
 		}
 	}
+	return $found;
 }
 
 ##

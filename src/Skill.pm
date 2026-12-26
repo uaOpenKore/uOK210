@@ -76,6 +76,7 @@ use constant {
 use enum qw(OWNER_CHAR OWNER_HOMUN OWNER_MERC);
 
 use overload '""' => \&_nameString;
+use overload 'bool' => sub { 1 };
 sub _nameString { $_[0]->getName }
 
 ##

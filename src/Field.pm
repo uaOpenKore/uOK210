@@ -212,7 +212,9 @@ sub isOffMap {
 #
 # Check whether you can walk on ($x,$y) on this field.
 sub isWalkable {
-	my $p = &getBlock;
+	my ($self, $x, $y) = @_;
+	return '' if ($x < 0 || $x >= $self->{width} || $y < 0 || $y >= $self->{height});
+	my $p = ord(substr($self->{rawMap}, ($y * $self->{width}) + $x, 1));
 	return ($p == WALKABLE || $p == WALKABLE_WATER);
 }
 

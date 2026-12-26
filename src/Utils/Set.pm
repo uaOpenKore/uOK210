@@ -60,6 +60,7 @@ use Scalar::Util;
 use overload '@{}' => \&getArray;
 use overload '[]' => \&get;
 use overload '""' => \&_toString;
+use overload 'bool' => sub { 1 };
 
 ##
 # Set Set->new([elements...])

@@ -295,7 +295,8 @@ sub ai_getAggressives {
 	my @agMonsters;
 
 	foreach my $monster (@{$monstersList->getItems()}) {
-		my $control = Misc::mon_control($monster->name,$monster->{nameID}) if $type || !$wantArray;
+		my $control;
+		$control = Misc::mon_control($monster->name,$monster->{nameID}) if $type || !$wantArray;
 		my $ID = $monster->{ID};
 		next if (!timeOut($monster->{attack_failedLOS}, 6));
 

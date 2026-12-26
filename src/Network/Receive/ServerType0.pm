@@ -4342,7 +4342,7 @@ sub character_equip {
 	my $msg = '';
 	$msg .= T("---------Equipment List--------\n");
 	$msg .= TF("Name: %s\n", $args->{name});
-	$msg .= "%-${w}s : %s\n", $equipTypes_lut{$_->{equipped}}, $_->{name} foreach sort { $a->{sort} <=> $b->{sort} } @items;
+	$msg .= sprintf "%-${w}s : %s\n", $equipTypes_lut{$_->{equipped}}, $_->{name} foreach sort { $a->{sort} <=> $b->{sort} } @items;
 	$msg .= "-------------------------------\n";
 	message($msg, "list");
 }
@@ -4791,7 +4791,7 @@ sub mail_refreshinbox {
 		$j++;
 	}
 
-	$msg .= ("%s\n", ('-'x79));
+	$msg .= ('-' x 79) . "\n";
 	message($msg . "\n", "list");
 }
 
@@ -4810,7 +4810,7 @@ sub mail_read {
 	$msg .= swrite(TF("Title: \@%s Sender: \@%s", ('<'x39), ('<'x24)),
 			[bytesToString($args->{title}), bytesToString($args->{sender})]);
 	$msg .= TF("Message: %s\n", bytesToString($args->{message}));
-	$msg .= ("%s\n", ('-'x79));
+	$msg .= ('-' x 79) . "\n";
 	$msg .= TF( "Item: %s %s\n" .
 				"Zeny: %sz\n",
 				$item->{name}, ($args->{amount}) ? "x " . $args->{amount} : "", formatNumber($args->{zeny}));
@@ -5629,7 +5629,7 @@ sub captcha_image {
 sub captcha_answer {
 	my ($self, $args) = @_;
 	debug $self->{packet_list}{$args->{switch}}->[0] . " " . join(', ', @{$args}{@{$self->{packet_list}{$args->{switch}}->[2]}}) . "\n";
-	debug ($args->{flag} ? "good" : "bad") . " answer\n";
+	debug +($args->{flag} ? "good" : "bad") . " answer\n";
 	$captcha_state = $args->{flag};
 
 	Plugins::callHook ('captcha_answer', {flag => $args->{flag}});

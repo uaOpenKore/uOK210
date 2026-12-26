@@ -17,6 +17,13 @@ use lib "$RealBin/src";
 use lib "$RealBin/src/deps";
 
 use Time::HiRes qw(time usleep);
+
+# The internal consistency checks (Carp::Assert, Benchmark, checkValidity) run many
+# times in every AI iteration and take a large part of the bot's CPU time.
+# They are for developers: set OPENKORE_DEBUG=1 to turn them on.
+BEGIN {
+	$ENV{PERL_NDEBUG} = $ENV{OPENKORE_DEBUG} ? 0 : 1 unless exists $ENV{PERL_NDEBUG};
+}
 use Carp::Assert;
 
 

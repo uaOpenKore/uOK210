@@ -252,8 +252,8 @@ sub iterate {
 sub slave_setMapChanged {
 	my ($slave, $index) = @_;
 	$index = 0 if ($index eq "");
-	if ($index < @{$slave->{slave_seq_args}}) {
-		$slave->{slave_seq_args}[$index]{'mapChanged'} = time;
+	if ($index < @{$slave->{slave_ai_seq_args}}) {
+		$slave->{slave_ai_seq_args}[$index]{'mapChanged'} = time;
 	}
 }
 
@@ -438,6 +438,7 @@ sub processAttack {
 			$args->{attackMethod}{maxDistance} = $args->{attackMethod}{distance};
 		}
 
+		my $bestBlock;
 		if (!$cleanMonster) {
 			# Drop target if it's already attacked by someone else
 			$target->{homunculus_attack_failed} = time if $monsters{$ID};
@@ -468,7 +469,7 @@ sub processAttack {
 				# 1. It must have LOS to the target ($realMonsterPos).
 				# 2. It must be within $config{followDistanceMax} of
 				#    $masterPos, if we have a master.
-				if (checkLineSnipable($spot, $realMonsterPos) &&
+				if ($field->isWalkable($spot->{x}, $spot->{y}) && checkLineSnipable($spot, $realMonsterPos) &&
 				    (distance($spot, $char->{pos_to}) <= 15)) {
 					# FIXME: use route distance, not pythagorean distance
 					my $dist = distance($realMyPos, $spot);
@@ -489,60 +490,8 @@ sub processAttack {
 				$slave->dequeue;
 			}
 
-		} elsif ($config{$slave->{configPrefix}.'runFromTarget'} && ($monsterDist < $config{$slave->{configPrefix}.'runFromTarget_dist'} || $hitYou)) {
-			#my $begin = time;
-			# Get a list of blocks that we can run to
-			my @blocks = calcRectArea($myPos->{x}, $myPos->{y},
-				# If the monster hit you while you're running, then your recorded
-				# location may be out of date. So we use a smaller distance so we can still move.
-				($hitYou) ? $config{$slave->{configPrefix}.'runFromTarget_dist'} / 2 : $config{$slave->{configPrefix}.'runFromTarget_dist'});
-
-			# Find the distance value of the block that's farthest away from a wall
-			my $highest;
-			foreach (@blocks) {
-				my $dist = ord(substr($field->{dstMap}, $_->{y} * $field->width + $_->{x}));
-				if (!defined $highest || $dist > $highest) {
-					$highest = $dist;
-				}
-			}
-
-			# Get rid of rediculously large route distances (such as spots that are on a hill)
-			# Get rid of blocks that are near a wall
-			my $pathfinding = new PathFinding;
-			use constant AVOID_WALLS => 4;
-			for (my $i = 0; $i < @blocks; $i++) {
-				# We want to avoid walls (so we don't get cornered), if possible
-				my $dist = ord(substr($field->{dstMap}, $blocks[$i]{y} * $field->width + $blocks[$i]{x}));
-				if ($highest >= AVOID_WALLS && $dist < AVOID_WALLS) {
-					delete $blocks[$i];
-					next;
-				}
-
-				$pathfinding->reset(
-					field => $field,
-					start => $myPos,
-					dest => $blocks[$i]);
-				my $ret = $pathfinding->runcount;
-				if ($ret <= 0 || $ret > $config{$slave->{configPrefix}.'runFromTarget_dist'} * 2) {
-					delete $blocks[$i];
-					next;
-				}
-			}
-
-			# Find the block that's farthest to us
-			my $largestDist;
-			my $bestBlock;
-			foreach (@blocks) {
-				next unless defined $_;
-				my $dist = distance($monsterPos, $_);
-				if (!defined $largestDist || $dist > $largestDist) {
-					$largestDist = $dist;
-					$bestBlock = $_;
-				}
-			}
-
-			#message "Time spent: " . (time - $begin) . "\n";
-			#debug_showSpots('runFromTarget', \@blocks, $bestBlock);
+		} elsif ($config{$slave->{configPrefix}.'runFromTarget'} && ($monsterDist < $config{$slave->{configPrefix}.'runFromTarget_dist'} || $hitYou)
+		 && ($bestBlock = AI::Attack::blockToRunTo($myPos, $monsterPos, $hitYou, $config{$slave->{configPrefix}.'runFromTarget_dist'}))) {
 			$slave->args->{avoiding} = 1;
 			$slave->move($bestBlock->{x}, $bestBlock->{y}, $ID);
 
@@ -585,8 +534,8 @@ sub processAttack {
 				}
 			}
 
-		} elsif ((!$config{$slave->{configPrefix}.'runFromTarget'} || $realMonsterDist >= $config{$slave->{configPrefix}.'runFromTarget_dist'})
-		 && (!$config{$slave->{configPrefix}.'tankMode'} || !$target->{dmgFromPlayer}{$slave->{ID}})) {
+		# (also with runFromTarget when there is nowhere to run)
+		} elsif (!$config{$slave->{configPrefix}.'tankMode'} || !$target->{dmgFromPlayer}{$slave->{ID}}) {
 			# Attack the target. In case of tanking, only attack if it hasn't been hit once.
 			if (!$slave->args->{firstAttack}) {
 				$slave->args->{firstAttack} = 1;
@@ -864,7 +813,8 @@ sub processAutoAttack {
 					# Don't attack monsters near portals
 					next if (positionNearPortal($pos, $portalDist));
 
-					if (!defined($smallestDist) || (my $dist = distance($myPos, $pos)) < $smallestDist) {
+					my $dist = distance($myPos, $pos);
+					if (!defined($smallestDist) || $dist < $smallestDist) {
 						$smallestDist = $dist;
 						$attackTarget = $_;
 					}
@@ -888,7 +838,8 @@ sub processAutoAttack {
 					}
 
 					my $name = lc $monster->{name};
-					if ((!defined($smallestDist) || (my $dist = distance($myPos, $pos)) < $smallestDist)
+					my $dist = distance($myPos, $pos);
+					if ((!defined($smallestDist) || $dist < $smallestDist)
 					  && $priority{$name} == $highestPri) {
 						$smallestDist = $dist;
 						$attackTarget = $_;
@@ -903,7 +854,8 @@ sub processAutoAttack {
 				foreach (@partyMonsters) {
 					my $monster = $monsters{$_};
 					my $pos = calcPosition($monster);
-					if (!defined($smallestDist) || (my $dist = distance($myPos, $pos)) < $smallestDist) {
+					my $dist = distance($myPos, $pos);
+					if (!defined($smallestDist) || $dist < $smallestDist) {
 						$smallestDist = $dist;
 						$attackTarget = $_;
 					}
@@ -927,7 +879,7 @@ sub processAutoAttack {
 					  || ( $priority{$name} == $highestPri && $dist < $smallestDist )) {
 						$smallestDist = $dist;
 						$attackTarget = $_;
-						$highestPri = $priority{$monster};
+						$highestPri = $priority{$name};
 					}
 				}
 			}

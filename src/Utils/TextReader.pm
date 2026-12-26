@@ -133,7 +133,7 @@ sub readLine {
 	# Validate UTF-8.
 	{
 		use bytes;
-		if ($line !~ m/^(
+		if ($line =~ /[^\x09\x0A\x0D\x20-\x7E]/ && $line !~ m/^(
 		     [\x09\x0A\x0D\x20-\x7E]            # ASCII
 		   | [\xC2-\xDF][\x80-\xBF]             # non-overlong 2-byte
 		   |  \xE0[\xA0-\xBF][\x80-\xBF]        # excluding overlongs

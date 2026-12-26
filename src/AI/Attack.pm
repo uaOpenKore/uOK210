@@ -109,10 +109,9 @@ sub process {
 		# Check for kill steal while moving
 		if ($monster && !Misc::checkMonsterCleanness($ID)) {
 			dropTargetWhileMoving();
-		}
 
 		# Mob-training, stop attacking the monster if it is already aggressive
-		if ((my $control = mon_control($monster->{name},$monster->{nameID}))) {
+		} elsif ($monster && (my $control = mon_control($monster->{name},$monster->{nameID}))) {
 			if ($control->{attack_auto} == 3
 				&& ($monster->{dmgToYou} || $monster->{missedYou} || $monster->{dmgFromYou})) {
 
@@ -226,6 +225,63 @@ sub dropTargetWhileMoving {
 		message T("Teleport due to dropping attack target\n");
 		useTeleport(1);
 	}
+}
+
+# The block to run to, $distance away from a monster that came too close
+# (runFromTarget), or undef if there is none. For you and for your slaves.
+sub blockToRunTo {
+	my ($myPos, $monsterPos, $hitYou, $distance) = @_;
+
+	# Get a list of blocks that we can run to
+	my @blocks = calcRectArea($myPos->{x}, $myPos->{y},
+		# If the monster hit you while you're running, then your recorded
+		# location may be out of date. So we use a smaller distance so we can still move.
+		($hitYou) ? $distance / 2 : $distance);
+
+	# Find the distance value of the block that's farthest away from a wall
+	my $highest;
+	foreach (@blocks) {
+		my $dist = ord(substr($field->{dstMap}, $_->{y} * $field->width + $_->{x}));
+		if (!defined $highest || $dist > $highest) {
+			$highest = $dist;
+		}
+	}
+
+	# Get rid of rediculously large route distances (such as spots that are on a hill)
+	# Get rid of blocks that are near a wall
+	my $pathfinding = new PathFinding;
+	use constant AVOID_WALLS => 4;
+	for (my $i = 0; $i < @blocks; $i++) {
+		# We want to avoid walls (so we don't get cornered), if possible
+		my $dist = ord(substr($field->{dstMap}, $blocks[$i]{y} * $field->width + $blocks[$i]{x}));
+		if ($highest >= AVOID_WALLS && $dist < AVOID_WALLS) {
+			delete $blocks[$i];
+			next;
+		}
+
+		$pathfinding->reset(
+			field => $field,
+			start => $myPos,
+			dest => $blocks[$i]);
+		my $ret = $pathfinding->runcount;
+		if ($ret <= 0 || $ret > $distance * 2) {
+			delete $blocks[$i];
+			next;
+		}
+	}
+
+	# Find the block that's farthest to us
+	my $largestDist;
+	my $bestBlock;
+	foreach (@blocks) {
+		next unless defined $_;
+		my $dist = distance($monsterPos, $_);
+		if (!defined $largestDist || $dist > $largestDist) {
+			$largestDist = $dist;
+			$bestBlock = $_;
+		}
+	}
+	return $bestBlock;
 }
 
 sub main {
@@ -376,6 +432,7 @@ sub main {
 
 
 
+	my $bestBlock;
 	if ($char->{sitting}) {
 		ai_setSuspend(0);
 		stand();
@@ -422,10 +479,10 @@ sub main {
 			# 2. It must be within $config{followDistanceMax} of
 			#    $masterPos, if we have a master.
 			if (
-			    (($config{attackCanSnipe} && checkLineSnipable($spot, $realMonsterPos))
-				|| checkLineWalkable($spot, $realMonsterPos))
-				&& $field->isWalkable($spot->{x}, $spot->{y})
-				&& ($realMyPos->{x} != $spot->{x} && $realMyPos->{y} != $spot->{y})
+			    $field->isWalkable($spot->{x}, $spot->{y})
+				&& ($realMyPos->{x} != $spot->{x} || $realMyPos->{y} != $spot->{y})
+				# the same check that sent us here, or we would never be satisfied
+				&& ($config{attackCanSnipe} ? checkLineSnipable($spot, $realMonsterPos) : checkLineWalkable($spot, $realMonsterPos, 1))
 				&& (!$master || round(distance($spot, $masterPos)) <= $config{followDistanceMax})
 			) {
 				my $dist = distance($realMyPos, $spot);
@@ -451,64 +508,10 @@ sub main {
 			warning TF("%s; no acceptable place to stand\n", $msg);
 			$target->{attack_failedLOS} = time;
 			AI::dequeue;
-			AI::dequeue;
-			AI::dequeue if (AI::action eq "attack");
 		}
 
-	} elsif ($config{'runFromTarget'} && ($realMonsterDist < $config{'runFromTarget_dist'} || $hitYou)) {
-		#my $begin = time;
-		# Get a list of blocks that we can run to
-		my @blocks = calcRectArea($myPos->{x}, $myPos->{y},
-			# If the monster hit you while you're running, then your recorded
-			# location may be out of date. So we use a smaller distance so we can still move.
-			($hitYou) ? $config{'runFromTarget_dist'} / 2 : $config{'runFromTarget_dist'});
-
-		# Find the distance value of the block that's farthest away from a wall
-		my $highest;
-		foreach (@blocks) {
-			my $dist = ord(substr($field->{dstMap}, $_->{y} * $field->width + $_->{x}));
-			if (!defined $highest || $dist > $highest) {
-				$highest = $dist;
-			}
-		}
-
-		# Get rid of rediculously large route distances (such as spots that are on a hill)
-		# Get rid of blocks that are near a wall
-		my $pathfinding = new PathFinding;
-		use constant AVOID_WALLS => 4;
-		for (my $i = 0; $i < @blocks; $i++) {
-			# We want to avoid walls (so we don't get cornered), if possible
-			my $dist = ord(substr($field->{dstMap}, $blocks[$i]{y} * $field->width + $blocks[$i]{x}));
-			if ($highest >= AVOID_WALLS && $dist < AVOID_WALLS) {
-				delete $blocks[$i];
-				next;
-			}
-
-			$pathfinding->reset(
-				field => $field,
-				start => $myPos,
-				dest => $blocks[$i]);
-			my $ret = $pathfinding->runcount;
-			if ($ret <= 0 || $ret > $config{'runFromTarget_dist'} * 2) {
-				delete $blocks[$i];
-				next;
-			}
-		}
-
-		# Find the block that's farthest to us
-		my $largestDist;
-		my $bestBlock;
-		foreach (@blocks) {
-			next unless defined $_;
-			my $dist = distance($monsterPos, $_);
-			if (!defined $largestDist || $dist > $largestDist) {
-				$largestDist = $dist;
-				$bestBlock = $_;
-			}
-		}
-
-		#message "Time spent: " . (time - $begin) . "\n";
-		#debug_showSpots('runFromTarget', \@blocks, $bestBlock);
+	} elsif ($config{'runFromTarget'} && ($realMonsterDist < $config{'runFromTarget_dist'} || $hitYou)
+	 && ($bestBlock = blockToRunTo($myPos, $monsterPos, $hitYou, $config{'runFromTarget_dist'}))) {
 		$args->{avoiding} = 1;
 		$char->move(@{$bestBlock}{qw(x y)}, $ID);
 
@@ -540,8 +543,8 @@ sub main {
 			}
 		}
 
-	} elsif ((!$config{'runFromTarget'} || $realMonsterDist >= $config{'runFromTarget_dist'})
-	 && (!$config{'tankMode'} || !$target->{dmgFromYou})) {
+	# (also with runFromTarget when there is nowhere to run)
+	} elsif (!$config{'tankMode'} || !$target->{dmgFromYou}) {
 		# Attack the target. In case of tanking, only attack if it hasn't been hit once.
 		if (!$args->{firstAttack}) {
 			$args->{firstAttack} = 1;

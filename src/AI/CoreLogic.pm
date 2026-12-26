@@ -199,14 +199,12 @@ sub iterate {
 		my $execCommand = '';
 		if (@cmdQueueList) {
 			$execCommand = join (";;", @cmdQueueList);
-		} else {
-			$execCommand = $cmdQueueList[0];
-		}	
+		}
 		@cmdQueueList = ();
 		$cmdQueue = 0;
 		$cmdQueueTime = 0;
 		debug "Executing queued command: $execCommand\n", "ai";
-		Commands::run($execCommand);
+		Commands::run($execCommand) if ($execCommand ne '');
 	}
 
 
@@ -1719,14 +1717,14 @@ sub processAutoBuy {
 				}
 				# If we still haven't warped after a certain amount of time, fallback to walking
 				$args->{warpStart} = time unless $args->{warpStart};
- 				message T($msgneeditem."Teleporting to auto-buy\n"), "teleport";
+ 				message $msgneeditem . T("Teleporting to auto-buy\n"), "teleport";
 				useTeleport(2);
 				$timeout{ai_buyAuto_wait}{time} = time;
 			} else {
 				if ($needitem ne "") {
 					$msgneeditem = "Auto-buy: $needitem\n";
 				}
- 				message TF($msgneeditem."Calculating auto-buy route to: %s (%s): %s, %s\n", $maps_lut{$args->{npc}{map}.'.rsw'}, $args->{npc}{map}, $args->{npc}{pos}{x}, $args->{npc}{pos}{y}), "route";
+ 				message $msgneeditem . TF("Calculating auto-buy route to: %s (%s): %s, %s\n", $maps_lut{$args->{npc}{map}.'.rsw'}, $args->{npc}{map}, $args->{npc}{pos}{x}, $args->{npc}{pos}{y}), "route";
 				ai_route($args->{npc}{map}, $args->{npc}{pos}{x}, $args->{npc}{pos}{y},
 					attackOnRoute => 1,
 					distFromGoal => AI::args->{distance});
@@ -1748,8 +1746,10 @@ sub processAutoBuy {
 					$args->{itemID} = $char->inventory->get($args->{invIndex})->{nameID};
 				} else {
 					# scan the entire items.txt file (this is slow)
+					# Several items can have the same name, the shops sell the one with the lowest ID.
+					my $wanted = lc($config{"buyAuto_$args->{index}"});
 					foreach (keys %items_lut) {
-						if (lc($items_lut{$_}) eq lc($config{"buyAuto_$args->{index}"})) {
+						if (lc($items_lut{$_}) eq $wanted && (!$args->{itemID} || $_ < $args->{itemID})) {
 							$args->{itemID} = $_;
 						}
 					}
@@ -1860,11 +1860,11 @@ sub processLockMap {
 					$i = 500;
 					if ($config{'lockMap_x'} || $config{'lockMap_y'}) {
 						do {
-							$lockX = int(rand($field->width + 1)) if (!$config{'lockMap_x'} && $config{'lockMap_y'});
+							$lockX = int(rand($lockField->width)) if (!$config{'lockMap_x'} && $config{'lockMap_y'});
 							$lockX = int($config{'lockMap_x'}) if ($config{'lockMap_x'});
 							$lockX += (int(rand(2*$config{'lockMap_randX'} + 1) - $config{'lockMap_randX'})) if ($config{'lockMap_x'} && $config{'lockMap_randX'});
 
-							$lockY = int(rand($field->width + 1)) if (!$config{'lockMap_y'} && $config{'lockMap_x'});
+							$lockY = int(rand($lockField->height)) if (!$config{'lockMap_y'} && $config{'lockMap_x'});
 							$lockY = int($config{'lockMap_y'}) if ($config{'lockMap_y'});
 							$lockY += (int(rand(2*$config{'lockMap_randY'} + 1) - $config{'lockMap_randY'})) if ($config{'lockMap_y'} && $config{'lockMap_randY'});
 						} while (--$i && !$lockField->isWalkable($lockX, $lockY));
@@ -3138,13 +3138,15 @@ sub processAvoid {
 	}
 	foreach (@monstersID) {
 		next unless $_;
-		my $action = mon_control($monsters{$_}{name},$monsters{$_}{nameID})->{teleport_auto};
+		my $monster = $monsters{$_} or next;
+		my $action = mon_control($monster->{name}, $monster->{nameID})->{teleport_auto};
+		next unless $action && $action >= 3;
 
 		if ($action == 3) {
-		   warning TF("Disconnecting for 30 secs to avoid %s\n", $monsters{$_}{name});
+		   warning TF("Disconnecting for 30 secs to avoid %s\n", $monster->{name});
 		   relog(30);
-		} elsif ($action > 3) {
-		   warning TF("Disconnecting for %s secs to avoid %s\n", $action, $monsters{$_}{name});
+		} else {
+		   warning TF("Disconnecting for %s secs to avoid %s\n", $action, $monster->{name});
 		   relog($action);
 		}
 	}

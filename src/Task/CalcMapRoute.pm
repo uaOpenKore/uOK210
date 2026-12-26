@@ -96,6 +96,7 @@ sub new {
 
 	$self->{stage} = INITIALIZE;
 	$self->{openlist} = {};
+	$self->{queue} = [];
 	$self->{closelist} = {};
 	$self->{mapSolution} = [];
 	$self->{solution} = [];
@@ -141,6 +142,7 @@ sub iterate {
 					$openlist->{"$portal=$dest"}{walk} = $penalty + scalar @{$self->{solution}};
 					$openlist->{"$portal=$dest"}{zeny} = $entry->{dest}{$dest}{cost};
 					$openlist->{"$portal=$dest"}{allow_ticket} = $entry->{dest}{$dest}{allow_ticket};
+					$self->_push("$portal=$dest", $openlist->{"$portal=$dest"}{walk});
 				}
 			}
 		}
@@ -154,6 +156,7 @@ sub iterate {
 		}
 		if ($self->{found}) {
 			delete $self->{openlist};
+			delete $self->{queue};
 			delete $self->{solution};
 			delete $self->{closelist};
 			delete $self->{dest}{field};
@@ -197,18 +200,57 @@ sub getRouteString {
 	return join(' -> ', @maps);
 }
 
+# {queue} is a binary heap of [walk, link], the shortest walk first, over the links in
+# {openlist}. A link whose walk got shorter is simply added again; _popNearest() skips
+# the outdated entry.
+sub _push {
+	my ($self, $link, $walk) = @_;
+	my $queue = $self->{queue};
+	my $i = @{$queue};
+	while ($i > 0) {
+		my $up = ($i - 1) >> 1;
+		last if ($queue->[$up][0] <= $walk);
+		$queue->[$i] = $queue->[$up];
+		$i = $up;
+	}
+	$queue->[$i] = [$walk, $link];
+}
+
+sub _popNearest {
+	my ($self) = @_;
+	my $queue = $self->{queue};
+	my $openlist = $self->{openlist};
+	while (@{$queue}) {
+		my $top = $queue->[0];
+		my $last = pop @{$queue};
+		if (my $size = @{$queue}) {
+			my $i = 0;
+			while ((my $down = 2 * $i + 1) < $size) {
+				$down++ if ($down + 1 < $size && $queue->[$down + 1][0] < $queue->[$down][0]);
+				last if ($last->[0] <= $queue->[$down][0]);
+				$queue->[$i] = $queue->[$down];
+				$i = $down;
+			}
+			$queue->[$i] = $last;
+		}
+		my ($walk, $link) = @{$top};
+		return $link if (exists $openlist->{$link} && $openlist->{$link}{walk} == $walk);
+	}
+	return undef;
+}
+
 sub searchStep {
 	my ($self) = @_;
 	my $openlist = $self->{openlist};
 	my $closelist = $self->{closelist};
 
-	unless ($openlist && %{$openlist}) {
+	my $parent = $self->_popNearest();
+	if (!defined $parent) {
 		$self->{done} = 1;
 		$self->{found} = '';
 		return 0;
 	}
 
-	my $parent = (sort {$openlist->{$a}{walk} <=> $openlist->{$b}{walk}} keys %{$openlist})[0];
 	debug "$parent, $openlist->{$parent}{walk}\n", "route/path";
 
 	# Uncomment this if you want minimum MAP count. Otherwise use the above for minimum step count
@@ -254,7 +296,7 @@ sub searchStep {
 
 			} elsif ( Task::Route->getRoute($self->{solution}, $self->{dest}{field}, $portals_lut{$portal}{dest}{$dest}, $self->{dest}{pos}) ) {
 				my $walk = "$self->{dest}{map} $self->{dest}{pos}{x} $self->{dest}{pos}{y}=$self->{dest}{map} $self->{dest}{pos}{x} $self->{dest}{pos}{y}";
-				$closelist->{$walk}{walk} = scalar @{$self->{solution}} + $closelist->{$parent}{$dest}{walk};
+				$closelist->{$walk}{walk} = scalar @{$self->{solution}} + $closelist->{$parent}{walk};
 				$closelist->{$walk}{parent} = $parent;
 				$closelist->{$walk}{zeny} = $closelist->{$parent}{zeny};
 				$closelist->{$walk}{allow_ticket} = $closelist->{$parent}{allow_ticket};
@@ -295,6 +337,7 @@ sub searchStep {
 						$openlist->{"$child=$subchild"}{walk} = $thisWalk;
 						$openlist->{"$child=$subchild"}{zeny} = $closelist->{$parent}{zeny} + $portals_lut{$child}{dest}{$subchild}{cost};
 						$openlist->{"$child=$subchild"}{allow_ticket} = $closelist->{$parent}{allow_ticket};
+						$self->_push("$child=$subchild", $thisWalk);
 					}
 				}
 			}
