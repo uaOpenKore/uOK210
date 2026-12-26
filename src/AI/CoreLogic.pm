@@ -1075,6 +1075,23 @@ sub processAutoMakeArrow {
 
 ##### AUTO STORAGE #####
 sub processAutoStorage {
+	# The storage storageAuto has opened must not stay open: with it the server refuses to walk, to attack and to
+	# open it again. The command to close it can get lost (bProxy: it was the player's turn), and storageAuto can be
+	# interrupted before it closes the storage, so it is repeated until the server confirms.
+	if ($char->storage->openedByAI() && !$config{storageAuto_keepOpen}
+	  && (!AI::inQueue("storageAuto") || (AI::action eq "storageAuto" && AI::args->{done}))) {
+		if (my $try = $char->storage->closeTry()) {
+			if ($try > 5) { # it does not answer when there is nothing to close
+				debug "No answer to the closing of the storage, it is closed already.\n", "storage";
+				$char->storage->close();
+			} else {
+				debug "Closing the storage, attempt $try\n", "storage";
+				$messageSender->sendStorageClose();
+			}
+		}
+		return;
+	}
+
 	# storageAuto - chobit aska 20030128
 	if (AI::is("", "route", "sitAuto", "follow")
 		  && $config{storageAuto} && ($config{storageAuto_npc} ne "" || $config{storageAuto_useChatCommand})
@@ -1250,6 +1267,7 @@ sub processAutoStorage {
 					ai_talkNPC($args->{npc}{pos}{x}, $args->{npc}{pos}{y}, $config{'storageAuto_npc_steps'});
 				}
 
+				$char->storage->requestedByAI();
 				#delete $ai_v{temp}{storage_opened};
 				$args->{sentStore} = 1;
 
@@ -1261,8 +1279,10 @@ sub processAutoStorage {
 
 			if (!$char->storage->isReady()) {
 				# NPC talk retry
-				if (timeOut($AI::Timeouts::storageOpening, 40)) {
+				if (timeOut($AI::Timeouts::storageOpening, $config{storageAuto_useChatCommand} ? 10 : 40)) {
 					undef $args->{sentStore};
+					# If it is open for the server, it would refuse to open it; no harm if not.
+					$messageSender->sendStorageClose();
 					debug "Retry talking to autostorage NPC.\n", "npc";
 				}
 
@@ -1307,7 +1327,8 @@ sub processAutoStorage {
 					if ($control->{storage} && $item->{amount} > $control->{keep}) {
 						if ($args->{lastIndex} == $item->{index} &&
 						    timeOut($timeout{'ai_storageAuto_giveup'})) {
-							return;
+							error TF("Unable to store %s.\n", $item->{name});
+							next;
 						} elsif ($args->{lastIndex} != $item->{index}) {
 							$timeout{ai_storageAuto_giveup}{time} = time;
 						}
@@ -1338,7 +1359,8 @@ sub processAutoStorage {
 					if ($control->{storage} == 2 && $item->{amount} > $control->{keep}) {
 						if ($args->{cartLastIndex} == $item->{index} &&
 						    timeOut($timeout{'ai_storageAuto_giveup'})) {
-							return;
+							error TF("Unable to store %s.\n", $item->{name});
+							next;
 						} elsif ($args->{cartLastIndex} != $item->{index}) {
 							$timeout{ai_storageAuto_giveup}{time} = time;
 						}
@@ -1442,7 +1464,7 @@ sub processAutoStorage {
 				Misc::checkValidity("AutoStorage part 4");
 			}
 
-			$messageSender->sendStorageClose() unless $config{storageAuto_keepOpen};
+			# closed at the beginning of this sub, now that it is done
 			if (percent_weight($char) >= $config{'itemsMaxWeight_sellOrStore'} && ai_storageAutoCheck()) {
 				error T("Character is still overweight after storageAuto (storage is full?)\n");
 				if ($config{dcOnStorageFull}) {
@@ -1453,7 +1475,9 @@ sub processAutoStorage {
 				}
 			}
 			
-			if ($config{'relogAfterStorage'} && $config{'XKore'} ne "1") {
+			# bProxy: the connection is BornRok's, to let go of it means that the bot ends with the storage open
+			if ($config{'relogAfterStorage'} && $config{'XKore'} ne "1" && !$net->isa('Network::BProxy')) {
+				$messageSender->sendStorageClose();
 				writeStorageLog(0);
 				relog();
 			}

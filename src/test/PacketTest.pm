@@ -92,6 +92,18 @@ sub start {
 	$s->close; $s->open({items => 0, items_max => 10});
 	is($s->size, 0, 'emptied storage');
 
+	# who opened it, and closing it until the server answers
+	$s->close; $s->open({items => 1, items_max => 10});
+	ok(!$s->openedByAI, 'opened by the player');
+	$s->close; $s->requestedByAI; $s->open({items => 1, items_max => 10});
+	ok($s->openedByAI, 'opened by storageAuto');
+	is($s->closeTry, 1, 'first attempt to close');
+	is($s->closeTry, 0, 'the server has time to answer');
+	$s->{closeTime} -= 2;
+	is($s->closeTry, 2, 'no answer: again');
+	$s->close;
+	ok(!$s->openedByAI, 'closed');
+
 	($masterServer, $char, $net, $accountID, $questList) = @old;
 	%rpackets = %{$old[5]};
 }

@@ -13,6 +13,8 @@ sub new {
 	$self->{items} = 0;
 	$self->{items_max} = 0;
 	$self->{listing} = 0;
+	$self->{auto} = 0;
+	$self->{closeTries} = 0;
 	return $self;
 }
 
@@ -66,6 +68,8 @@ sub open {
 		$self->{opened} = 1;
 		$self->{openedThisSession} = 1;
 		$self->{openedAt} = time;
+		$self->{auto} = defined $self->{requested} && time - $self->{requested} < 60;
+		$self->{closeTries} = 0;
 		Plugins::callHook('packet_storage_open');
 	}
 }
@@ -74,6 +78,35 @@ sub close {
 	my ($self) = @_;
 	$self->{opened} = 0;
 	$self->{listing} = 0;
+	$self->{auto} = 0;
+	delete $self->{requested};
+}
+
+##
+# void $Storage->requestedByAI()
+#
+# storageAuto asks for the storage: what opens now is for it to close, not for the player.
+sub requestedByAI {
+	my ($self) = @_;
+	$self->{requested} = time;
+	$self->{auto} = 1 if $self->{opened};
+}
+
+sub openedByAI {
+	my ($self) = @_;
+	return $self->{opened} && $self->{auto};
+}
+
+##
+# int $Storage->closeTry()
+#
+# To be called while the storage has to be closed and the server has not confirmed it yet.
+# Returns the number of the attempt when it is time to send the command (again), otherwise 0.
+sub closeTry {
+	my ($self) = @_;
+	return 0 if $self->{closeTries} && time - $self->{closeTime} < 2;
+	$self->{closeTime} = time;
+	return ++$self->{closeTries};
 }
 
 sub isFull {
