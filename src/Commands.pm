@@ -651,6 +651,7 @@ sub cmdAuthorize {
 
 sub cmdAutoBuy {
 	message T("Initiating auto-buy.\n");
+	delete $ai_v{buyAuto_refused};
 	AI::queue("buyAuto");
 }
 

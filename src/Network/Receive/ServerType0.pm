@@ -1311,6 +1311,7 @@ sub attack_range {
 
 sub buy_result {
 	my ($self, $args) = @_;
+	$ai_v{buyAuto_result} = $args->{fail}; # for processAutoBuy
 	if ($args->{fail} == 0) {
 		message T("Buy completed.\n"), "success";
 	} elsif ($args->{fail} == 1) {

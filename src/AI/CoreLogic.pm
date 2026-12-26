@@ -1106,7 +1106,8 @@ sub processAutoStorage {
 		Misc::checkValidity("AutoStorage part 1");
 		for ($i = 0; exists $config{"getAuto_$i"}; $i++) {
 			next unless ($config{"getAuto_$i"});
-			if ($char->storage->isReady() && !$char->storage->getByName($config{"getAuto_$i"})) {
+			if ($char->storage->isReady() && !$char->storage->getByName($config{"getAuto_$i"})
+			  && !$ai_v{getAuto_checked}{$config{"getAuto_$i"}}++) { # the whole item list: once per name
 				foreach (keys %items_lut) {
 					if ((lc($items_lut{$_}) eq lc($config{"getAuto_$i"})) && ($items_lut{$_} ne $config{"getAuto_$i"})) {
 						configModify("getAuto_$i", $items_lut{$_});
@@ -1568,23 +1569,25 @@ sub processAutoSell {
 				my $control = items_control($item->{name});
 
 				if ($control->{'sell'} && $item->{'amount'} > $control->{keep}) {
-					if ($args->{lastIndex} ne "" && $args->{lastIndex} == $item->{index} && timeOut($timeout{'ai_sellAuto_giveup'})) {
-						return;
-					} elsif ($args->{lastIndex} eq "" || $args->{lastIndex} != $item->{index}) {
-						$timeout{ai_sellAuto_giveup}{time} = time;
-					}
-					undef $args->{done};
-					$args->{lastIndex} = $item->{index};
-
 					my %obj;
 					$obj{index} = $item->{index};
 					$obj{amount} = $item->{amount} - $control->{keep};
 					push @sellItems, \%obj;
-
-					$timeout{ai_sellAuto}{time} = time;
 				}
 			}
-			$messageSender->sendSellBulk(\@sellItems) if (@sellItems);
+			if (@sellItems) {
+				# give up when the shop keeps refusing the same items
+				my $list = join(',', map { "$_->{index}x$_->{amount}" } @sellItems);
+				if (!defined $args->{lastSell} || $args->{lastSell} ne $list) {
+					$args->{lastSell} = $list;
+					$timeout{ai_sellAuto_giveup}{time} = time;
+				}
+				if (!timeOut($timeout{ai_sellAuto_giveup})) {
+					undef $args->{done};
+					$timeout{ai_sellAuto}{time} = time;
+					$messageSender->sendSellBulk(\@sellItems);
+				}
+			}
 
 			if ($args->{done}) {
 				# plugins can hook here and decide to keep sell going longer
@@ -1607,6 +1610,8 @@ sub processAutoBuy {
 			
 			my $item = $char->inventory->getByName($config{"buyAuto_$i"});
 			if ($config{"buyAuto_$i"."_minAmount"} ne "" && $config{"buyAuto_$i"."_maxAmount"} ne ""
+				&& timeOut($ai_v{buyAuto_refused}{$config{"buyAuto_$i"}} || 0, 300)
+				&& (!$config{"buyAuto_$i"."_price"} || $char->{zeny} >= $config{"buyAuto_$i"."_price"}) # nothing to go for without the money
 				&& (checkSelfCondition("buyAuto_$i"))
 				&& (!$item
 				    || ($item->{amount} <= $config{"buyAuto_$i"."_minAmount"}
@@ -1647,10 +1652,18 @@ sub processAutoBuy {
 		my $args = AI::args;
 		undef $args->{index};
 
+		# The shop refused (weight, zeny): asking again won't help, go on without this item for a while
+		if ($ai_v{buyAuto_result} && defined $args->{lastIndex}) {
+			$args->{index_failed}{$args->{lastIndex}} = 1;
+			$ai_v{buyAuto_refused}{$config{"buyAuto_$args->{lastIndex}"}} = time;
+		}
+		undef $ai_v{buyAuto_result};
+
 		for (my $i = 0; exists $config{"buyAuto_$i"}; $i++) {
-			next if (!$config{"buyAuto_$i"} || $config{"buyAuto_${i}_disabled"});
+			next if (!$config{"buyAuto_$i"} || !$config{"buyAuto_$i"."_npc"} || $config{"buyAuto_${i}_disabled"});
 			# did we already fail to do this buyAuto slot? (only fails in this way if the item is nonexistant)
 			next if ($args->{index_failed}{$i});
+			next if (!timeOut($ai_v{buyAuto_refused}{$config{"buyAuto_$i"}} || 0, 300));
 
 			my $item = $char->inventory->getByName($config{"buyAuto_$i"});
 			$args->{invIndex} = $item ? $item->{invIndex} : undef;
@@ -1670,8 +1683,8 @@ sub processAutoBuy {
 						undef $args->{sentBuy};
 						undef AI::args->{distance};
 					}
+					last;
 				}
-				last;
 			}
 		}
 
@@ -1778,6 +1791,7 @@ sub processAutoBuy {
 			my $maxbuy = ($config{"buyAuto_$args->{index}"."_price"}) ? int($char->{zeny}/$config{"buyAuto_$args->{index}"."_price"}) : 30000; # we assume we can buy 30000, when price of the item is set to 0 or undef
 			my $needbuy = $config{"buyAuto_$args->{index}"."_maxAmount"};
 			$needbuy -= $char->inventory->get($args->{invIndex})->{amount} if ($args->{invIndex} ne ""); # we don't need maxAmount if we already have a certain amount of the item in our inventory
+			undef $ai_v{buyAuto_result};
 			$messageSender->sendBuyBulk([{itemID  => $args->{itemID}, amount => ($maxbuy > $needbuy) ? $needbuy : $maxbuy}]); # TODO: we could buy more types of items at once
 
 			$timeout{ai_buyAuto_wait_buy}{time} = time;

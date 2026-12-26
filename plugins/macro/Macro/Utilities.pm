@@ -6,10 +6,11 @@ use strict;
 require Exporter;
 our @ISA = qw(Exporter);
 our @EXPORT_OK = qw(ai_isIdle q4rx q4rx2 between cmpr match getArgs refreshGlobal getnpcID getPlayerID
-	getMonsterID getVenderID getItemIDs getItemPrice getInventoryIDs getStorageIDs getSoldOut getInventoryAmount
+	getMonsterID getVenderID getItemIDs getItemPrice getInventoryIDs getCartIDs getStorageIDs getSoldOut getInventoryAmount
 	getCartAmount getShopAmount getStorageAmount getVendAmount getRandom getRandomRange getConfig
 	getWord callMacro getArgFromList getListLenght sameParty);
 
+use Scalar::Util qw(weaken);
 use Utils;
 use Globals;
 use AI;
@@ -113,7 +114,7 @@ sub cmpr {
 
 sub q4rx {
 	my $s = $_[0];
-	$s =~ s/([\/*+(){}\[\]\\\$\^?])/\\$1/g;
+	$s =~ s/([\/*+(){}\[\]\\\$\^?.|])/\\$1/g;
 	return $s
 }
 
@@ -139,7 +140,13 @@ sub match {
 	}
 
 	if ($kw =~ /^\/(.*?)\/(\w?)$/) {
-		if ($text =~ /$1/ || ($2 eq 'i' && $text =~ /$1/i)) {
+		my ($pattern, $flag) = ($1, $2);
+		my $re = eval { $flag eq 'i' ? qr/$pattern/i : qr/$pattern/ };
+		unless (defined $re) {
+			error "match: wrong regular expression $kw\n", "macro";
+			return 0
+		}
+		if ($text =~ $re) {
 			if (!defined $cmpr) {
 				no strict;
 				foreach my $idx (1..$#-) {$varStack{".lastMatch$idx"} = ${$idx}}
@@ -297,6 +304,13 @@ sub getInventoryIDs {
 	return @ids
 }
 
+# get cart item ids
+sub getCartIDs {
+	my $find = lc($_[0]);
+	my @ids = map { $_->{invIndex} } grep { lc($_->name) eq $find } @{$char->cart->getItems};
+	return @ids ? @ids : -1
+}
+
 # get item array index
 sub getItemIDs {
 	my ($item, $pool) = (lc($_[0]), $_[1]);
@@ -416,13 +430,13 @@ sub getRandom {
 # returns given argument from a comma separated list
 # returns -1 if no such listID exists or when the list is empty or wrong
 sub getArgFromList {
-	my ($listID, $list) = split(/, \s*/, $_[0]);
+	my ($listID, $list) = split(/,\s*/, $_[0], 2);
 	my @items = split(/,\s*/, $list);
 	unless (@items) {
 		warning "[macro] wrong syntax in \@listItem\n", "macro";
 		return -1
 	}
-	if ($items[$listID]) {
+	if (defined $items[$listID] && $items[$listID] ne '') {
 	return $items[$listID]
 		} else {
 		warning "[macro] the $listID number item does not exist in the list\n", "macro";
@@ -456,9 +470,13 @@ sub getRandomRange {
 
 sub processCmd {
 	my $command = $_[0];
+	# the command can trigger an automacro, which replaces or ends the queue
+	weaken(my $current = $queue);
 	if (defined $_[0]) {
 		if ($_[0] ne '') {
-			unless (Commands::run($command)) {
+			my $done = Commands::run($command);
+			return unless defined $queue && defined $current && $queue == $current;
+			unless ($done) {
 				my $errorMsg = sprintf("[macro] %s failed with %s\n", $queue->name, $command);
 				
 				my $hookArgs = {
@@ -511,10 +529,14 @@ sub callMacro {
 		else {return}
 	}
 	if (timeOut(\%tmptime) && ai_isIdle()) {
-		do {
-			last unless processCmd $queue->next;
+		while (1) {
+			weaken(my $current = $queue);
+			my $command = $queue->next;
+			last unless defined $queue && defined $current && $queue == $current;
+			last unless processCmd($command);
 			Plugins::callHook ('macro/callMacro/process');
-		} while !$onHold && $queue && $queue->macro_block;
+			last unless !$onHold && $queue && $queue->macro_block;
+		}
 		
 =pod
 		# crashes when error inside macro_block encountered and $queue becomes undefined

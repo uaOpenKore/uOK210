@@ -278,7 +278,8 @@ sub next {
 				$self->{line}++;
 				my $searchEnd = ${$macro{$self->{name}}}[$self->{line}];
 				
-				if ($searchEnd =~ /^if.*{$/) {
+				if (!defined $searchEnd) {$self->{error} = "$errtpl: the closing '}' is missing"; return}
+				if (isNewCommandBlock($searchEnd)) {
 					$countBlockIf++;
 				} elsif (($searchEnd eq '}') || ($searchEnd =~ /^}\s*else\s*{$/ && $countBlockIf == 1)) {
 					$countBlockIf--;
@@ -305,6 +306,7 @@ sub next {
 		while ($countCommandBlock) {
 			$self->{line}++;
 			my $searchEnd = ${$macro{$self->{name}}}[$self->{line}];
+			if (!defined $searchEnd) {$self->{error} = "$errtpl: the closing '}' is missing"; return}
 			
 			if (isNewCommandBlock($searchEnd)) {
 				$countCommandBlock++;
@@ -324,6 +326,9 @@ sub next {
 		while ($countBlocks) {
 			$self->{line}++;
 			my $searchNextCase = ${$macro{$self->{name}}}[$self->{line}];
+			
+			if (!defined $searchNextCase) {$self->{error} = "$errtpl: the closing '}' is missing"; return}
+			last if $searchNextCase eq '}'; # no case fits and there is no else
 			
 			if ($searchNextCase =~ /^else/) {
 				my ($then) = $searchNextCase =~ /^else\s*(.*)/;
@@ -348,6 +353,7 @@ sub next {
 				while ($countCommandBlock) {
 					$self->{line}++;
 					my $searchEnd = ${$macro{$self->{name}}}[$self->{line}];
+					if (!defined $searchEnd) {$self->{error} = "$errtpl: the closing '}' is missing"; return}
 					
 					if (isNewCommandBlock($searchEnd)) {
 						$countCommandBlock++;
@@ -371,10 +377,11 @@ sub next {
 	# while statement: while (foo <= bar) as label
 	} elsif ($line =~ /^while\s/) {
 		my ($text, $label) = $line =~ /^while\s+\(\s*(.*)\s*\)\s+as\s+(.*)/;
-		my $text = parseCmd($text, $self);
+		$text = parseCmd($text, $self);
 		if (defined $self->{error}) {$self->{error} = "$errtpl: $self->{error}"; return}
 		my $savetxt = particle($text, $self, $errtpl);
 		if (!multi($savetxt, $self, $errtpl)) {
+			if (!defined $self->{label}->{"end ".$label}) {$self->{error} = "$errtpl: cannot find the end of $label"; return}
 			$self->{line} = $self->{label}->{"end ".$label};
 		}
 		$self->{line}++;
@@ -563,19 +570,12 @@ sub next {
 		
 		if ($tmp =~ /\s/) {
 			($name, $args) = $tmp =~ /^(\S+?)\s+(.+)/;
-			my ($times);
-			if ($args =~ /(\d+)\s+(--.*)/) {
-				($times, $cparms) = $args =~ /(\d+)?\s+?(--.*)?/;
-				$times = parseCmd($args, $self);
-				$cparms = parseCmd($args, $self);
-			} elsif ($args =~ /^\d+/) {
-				$times = parseCmd($args, $self);
-			}  elsif ($args =~ /^--.*/) {
-				$cparms = parseCmd($args, $self);
-			}
-
+			$args = parseCmd($args, $self);
 			if (defined $self->{error}) {$self->{error} = "$errtpl: $self->{error}"; return}
-			if (defined $times && $times =~ /\d+/) { $calltimes = $times; }; # do we have a valid repeat value?
+			# [times] [--parameters]
+			my ($times, $parms) = (defined $args ? $args : '') =~ /^(\d+)?\s*(--.*)?/;
+			$calltimes = $times if defined $times;
+			$cparms = $parms;
 		}
 		
 		$self->{subcall} = new Macro::Script($name, $calltimes, undef, undef, $self->{interruptible});
@@ -583,7 +583,7 @@ sub next {
 		unless (defined $self->{subcall}) {
 			$self->{error} = "$errtpl: failed to call script";
 		} else {
-			my @new_params = substr($cparms, 2) =~ /"[^"]+"|\S+/g;
+			my @new_params = defined $cparms ? substr($cparms, 2) =~ /"[^"]+"|\S+/g : ();
 			foreach my $p (1..@new_params) {
 				$varStack{".param".$p} = $new_params[$p-1];
 				$varStack{".param".$p} = substr($varStack{".param".$p}, 1, -1) if ($varStack{".param".$p} =~ /^".*"$/); # remove quotes

@@ -1088,7 +1088,8 @@ sub sendMailSetAttach {
 
 sub sendMailSend {
 	my ($self, $receiver, $title, $message) = @_;
-	my $msg = pack("v2 Z24 a40 C Z*", 0x0248, length($message)+70 , stringToBytes($receiver), stringToBytes($title), length($message), stringToBytes($message));
+	$message = stringToBytes($message); # the packet counts bytes
+	my $msg = pack("v2 Z24 a40 C Z*", 0x0248, length($message)+70 , stringToBytes($receiver), stringToBytes($title), length($message), $message);
 	$self->sendToServer($msg);
 	debug "Sent mail send.\n", "sendPacket", 2;
 }
