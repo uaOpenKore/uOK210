@@ -16,7 +16,7 @@ my @tests = qw(
 	TaskManagerTest TaskWithSubtaskTest TaskChainedTest
 	PluginsHookTest
 	FileParsersTest
-	NetworkTest
+	NetworkTest PacketTest
 	FieldTest
 	UOKMarkTest
 );

@@ -65,7 +65,7 @@ sub new {
 		'006B' => ['received_characters', 'v C3 a*', [qw(len total_slot premium_start_slot premium_end_slot charInfo)]], # struct varies a lot, this one is from XKore 2
 		'006C' => ['login_error_game_login_server'],
 		# OLD '006D' => ['character_creation_successful', 'a4 x4 V x62 Z24 C7', [qw(ID zeny name str agi vit int dex luk slot)]],
-		'006D' => ['character_creation_successful', 'a4 V9 v V2 v14 Z24 C6 v2', [qw(ID exp zeny exp_job lv_job opt1 opt2 option stance manner points_free hp hp_max sp sp_max walk_speed type hair_style weapon lv points_skill lowhead shield tophead midhead hair_color clothes_color name str agi vit int dex luk slot renameflag)]],
+		'006D' => ['character_creation_successful', 'a4 V9 v17 Z24 C6 v2', [qw(ID exp zeny exp_job lv_job opt1 opt2 option stance manner points_free hp hp_max sp sp_max walk_speed type hair_style weapon lv points_skill lowhead shield tophead midhead hair_color clothes_color name str agi vit int dex luk slot renameflag)]],
 		'006E' => ['character_creation_failed', 'C' ,[qw(type)]],
 		'006F' => ['character_deletion_successful'],
 		'0070' => ['character_deletion_failed'],
@@ -111,7 +111,7 @@ sub new {
 		'00A4' => ['inventory_items_nonstackable', 'v a*', [qw(len itemInfo)]],
 		'00A5' => ['storage_items_stackable', 'v a*', [qw(len itemInfo)]],
 		'00A6' => ['storage_items_nonstackable', 'v a*', [qw(len itemInfo)]],
-		'00A8' => ['use_item', 'v x2 C', [qw(index amount)]],
+		'00A8' => ['use_item', 'v2 C', [qw(index amount success)]],
 		'00AA' => ($rpackets{'00AA'}{length} == 7) # or 9
 			? ['equip_item', 'v2 C', [qw(index type success)]]
 			: ['equip_item', 'v3 C', [qw(index type viewid success)]],
@@ -124,7 +124,7 @@ sub new {
 		'00B5' => ['npc_talk_continue', 'a4', [qw(ID)]],
 		'00B6' => ['npc_talk_close', 'a4', [qw(ID)]],
 		'00B7' => ['npc_talk_responses'],
-		'00BC' => ['stats_added', 'v x C', [qw(type val)]], # actually 'v C2', 'type result val'
+		'00BC' => ['stats_added', 'v C2', [qw(type result val)]],
 		'00BD' => ['stats_info', 'v C12 v14', [qw(points_free str points_str agi points_agi vit points_vit int points_int dex points_dex luk points_luk attack attack_bonus attack_magic_min attack_magic_max def def_bonus def_magic def_magic_bonus hit flee flee_bonus critical stance manner)]], # (stance manner) actually are (ASPD plusASPD)
 		'00BE' => ['stat_info', 'v C', [qw(type val)]], # was "stats_points_needed"
 		'00C0' => ['emoticon', 'a4 C', [qw(ID type)]],
@@ -304,7 +304,7 @@ sub new {
 		#'01E4' => ['marriage_unknown'], clif_marriage_process
 		##
 		'01E6' => ['marriage_partner_name', 'Z24', [qw(name)]],
-		'01E9' => ['party_join', 'a4 V v2 C Z24 Z24 Z16 v C2', [qw(ID role x y type name user map lv item_pickup item_share)]],
+		'01E9' => ['party_join', 'a4 V v2 C Z24 Z24 Z16 C2', [qw(ID role x y type name user map item_pickup item_share)]],
 		'01EA' => ['married', 'a4', [qw(ID)]],
 		'01EB' => ['guild_location', 'a4 v2', [qw(ID x y)]],
 		'01EC' => ['guild_member_map_change', 'a4 a4 Z16', [qw(GDID AID mapName)]], # 26 # TODO: change vars, add sub
@@ -335,7 +335,7 @@ sub new {
 		'021B' => ['blacksmith_points', 'V2', [qw(points total)]],
 		'021C' => ['alchemist_point', 'V2', [qw(points total)]],
 		'0221' => ['upgrade_list'],
-		'0223' => ['upgrade_message', 'a4 v', [qw(type itemID)]],
+		'0223' => ['upgrade_message', 'V v', [qw(type nameID)]],
 		'0224' => ['taekwon_rank', 'V2', [qw(type rank)]],
 		'0226' => ['top10_taekwon_rank'],
 		'0227' => ['gameguard_request'],
@@ -1455,11 +1455,11 @@ sub changeToInGameState {
 
 sub character_creation_failed {
 	my ($self, $args) = @_;
-	if ($args->{flag} == 0x0) {
+	if ($args->{type} == 0x0) {
 		message T("Charname already exists.\n"), "info";
-	} elsif ($args->{flag} == 0xFF) {
+	} elsif ($args->{type} == 0xFF || $args->{type} == 0x02) {
 		message T("Char creation denied.\n"), "info";
-	} elsif ($args->{flag} == 0x01) {
+	} elsif ($args->{type} == 0x01) {
 		message T("You are underaged.\n"), "info";
 	} else {
 		message T("Character creation failed. " .
@@ -2493,6 +2493,7 @@ sub party_exp {
 	} else {
 		error T("Error setting party option\n");
 	}
+	return unless defined $args->{itemPickup}; # 0101 tells only about the EXP
 	if ($args->{itemPickup} == 0) {
 		message T("Party item set to Individual Take\n"), "party", 1;
 	} elsif ($args->{itemPickup} == 1) {
@@ -3938,7 +3939,11 @@ sub skill_add {
 sub stats_added {
 	my ($self, $args) = @_;
 
-	if ($args->{val} == 207) { # client really checks this and not the result field?
+	if (exists $args->{result} && !$args->{result}) {
+		# Refused: val is 0 then, not the value of the stat
+		error T("The server refused to raise the stat\n");
+		return;
+	} elsif ($args->{val} == 207) { # client really checks this and not the result field?
 		error T("Not enough stat points to add\n");
 	} else {
 		if ($args->{type} == VAR_STR) {
@@ -4603,7 +4608,9 @@ sub use_item {
 
 	return unless changeToInGameState();
 	my $item = $char->inventory->getByServerIndex($args->{index});
-	if ($item) {
+	if ($item && !$args->{success}) {
+		message TF("You failed to use item: %s (%d)\n", $item->{name}, $args->{amount}), "useItem", 1;
+	} elsif ($item) {
 		$item->{amount} -= $args->{amount};
 		message TF("You used Item: %s (%d) x %s\n", $item->{name}, $item->{invIndex}, $args->{amount}), "useItem";
 		if ($item->{amount} <= 0) {

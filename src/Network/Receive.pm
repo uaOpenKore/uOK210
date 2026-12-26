@@ -2325,13 +2325,16 @@ sub reconstruct_quest_update_mission_hunt_v2 {
 
 # 02B5
 sub quest_update_mission_hunt {
-   my ($self, $args) = @_;
-   my ($questID, $mobID, $goal, $count) = unpack('V2 v2', substr($args->{RAW_MSG}, 6));
-   my $quest = \%{$questList->{$questID}};
-   my $mission = \%{$quest->{missions}->{$mobID}};
-   $mission->{goal} = $goal;
-   $mission->{count} = $count;
-   debug "- $questID $mobID $count $goal\n", "info";
+	my ($self, $args) = @_;
+	# one record for every objective of the quest
+	for (my $i = 6; $i + 12 <= length($args->{RAW_MSG}); $i += 12) {
+		my ($questID, $mobID, $goal, $count) = unpack('V2 v2', substr($args->{RAW_MSG}, $i, 12));
+		my $quest = \%{$questList->{$questID}};
+		my $mission = \%{$quest->{missions}->{$mobID}};
+		$mission->{goal} = $goal;
+		$mission->{count} = $count;
+		debug "- $questID $mobID $count $goal\n", "info";
+	}
 }
 
 # 02B7

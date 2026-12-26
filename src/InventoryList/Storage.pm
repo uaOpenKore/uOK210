@@ -21,6 +21,21 @@ sub wasOpenedThisSession {
 	return $self->{openedThisSession} == 1;
 }
 
+##
+# boolean $Storage->lacks(name)
+#
+# Whether there is no point in opening the storage for an item: it was not there the last
+# time, and that was not long ago. Somebody else may put it into a guild storage meanwhile,
+# so after a while (timeout ai_getAuto_recheck) it is worth looking again.
+sub lacks {
+	my ($self, $name) = @_;
+	return 0 if !$self->wasOpenedThisSession() || $self->getByName($name);
+	return 1 if $self->isReady();
+	my $wait = $timeout{ai_getAuto_recheck}{timeout};
+	$wait = 1800 if !defined $wait || $wait eq '';
+	return time - $self->{openedAt} < $wait;
+}
+
 sub isReady {
 	my ($self) = @_;
 	return $self->{opened} == 1;
@@ -50,6 +65,7 @@ sub open {
 	if (!$self->{opened}) {
 		$self->{opened} = 1;
 		$self->{openedThisSession} = 1;
+		$self->{openedAt} = time;
 		Plugins::callHook('packet_storage_open');
 	}
 }

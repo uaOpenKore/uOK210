@@ -25,11 +25,44 @@ use Log qw(message warning error debug);
 use I18N qw(stringToBytes);
 use Utils qw(getTickCount getHex getCoordString);
 use Settings qw(%sys);
+use Translation qw(T TF);
+use Network;
 use Network::UOKMark;
 
 sub new {
 	my ($class) = @_;
 	return $class->SUPER::new(@_);
+}
+
+# What our map-server has a handler for: db/packet_db.txt, packet_ver 22, the lines with a function.
+my %supported = map { $_ => 1 } qw(
+	0072 007D 007E 0085 0089 008C 0090 0094 0096 0099 009B 009F 00A2 00A7 00A9 00AB 00B2 00B8 00B9
+	00BB 00BF 00C1 00C5 00C8 00C9 00CC 00CE 00CF 00D0 00D3 00D5 00D9 00DE 00E0 00E2 00E3 00E4 00E6
+	00E8 00EB 00ED 00EF 00F3 00F5 00F7 00F9 00FC 00FF 0100 0102 0103 0108 0112 0113 0116 0118 011B
+	011D 0126 0127 0128 0129 012A 012E 0130 0134 013F 0140 0143 0146 0149 014D 014F 0151 0153 0155
+	0159 015B 015D 0161 0165 0168 016B 016E 0170 0172 0178 017A 017C 017E 0180 0183 018A 018E 0190
+	0193 0197 019C 019D 019F 01A1 01A5 01A7 01A9 01AE 01AF 01B2 01BB 01BD 01CE 01D5 01DF 01E7 01E8
+	01ED 01F9 01FD 0202 0203 0208 0217 0218 0222 0225 022D 0231 0232 0233 0234 0237 023B 0254 0292
+	029F 02BA 02C4 02C7
+);
+
+# On a packet it does not know the map-server throws away everything it has received and not yet
+# read, that is the commands sent after it too; a known one without a handler does nothing.
+sub sendToServer {
+	my ($self, $msg) = @_;
+	my $switch = sprintf('%04X', unpack('v', $msg));
+	if (!$supported{$switch} && $self->{net}->getState() == Network::IN_GAME) {
+		warning TF("The server does not support this action (packet %s), nothing was sent.\n", $switch);
+		return;
+	}
+	$self->SUPER::sendToServer($msg);
+}
+
+# 0x00a2,15,solvecharname,11
+sub sendGetCharacterName {
+	my ($self, $ID) = @_;
+	$self->sendToServer(pack('v x9 a4', 0x00A2, $ID));
+	debug "Sent get character name: ID - ".getHex($ID)."\n", "sendPacket", 2;
 }
 
 sub sendMove {

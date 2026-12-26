@@ -1135,7 +1135,7 @@ sub processAutoStorage {
 					}
 =cut
 				} else {
-					if ($char->storage->wasOpenedThisSession() && !$char->storage->getByName($config{"getAuto_$i"})) {
+					if ($char->storage->lacks($config{"getAuto_$i"})) {
 					} else {
 							my $sti = $config{"getAuto_$i"};
 							if ($needitem eq "") {

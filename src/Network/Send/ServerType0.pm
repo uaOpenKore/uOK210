@@ -588,9 +588,9 @@ sub sendGuildRankChange {
 # 0x0161,-1,guildchangepositioninfo,2
 sub sendGuildPositionInfo {
 	my ($self, $r_array) = @_;
-	my $msg = pack('v2', 0x0161, 4+44*@{$r_array});
+	my $msg = pack('v2', 0x0161, 4+40*@{$r_array});
 	for (my $i = 0; $i < @{$r_array}; $i++) {
-		$msg .= pack('v2 V4 a24', $r_array->[$i]{index}, $r_array->[$i]{permissions}, $r_array->[$i]{index}, $r_array->[$i]{tax}, stringToBytes($r_array->[$i]{title}));
+		$msg .= pack('V4 a24', $r_array->[$i]{index}, $r_array->[$i]{permissions}, $r_array->[$i]{index}, $r_array->[$i]{tax}, stringToBytes($r_array->[$i]{title}));
 		debug "Sent GuildPositionInfo: $r_array->[$i]{index}, $r_array->[$i]{permissions}, $r_array->[$i]{index}, $r_array->[$i]{tax}, ".stringToBytes($r_array->[$i]{title})."\n", "d_sendPacket", 2;
 	}
 	$self->sendToServer($msg);

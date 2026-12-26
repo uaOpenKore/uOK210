@@ -113,6 +113,8 @@ ai_sellAuto 2
 ai_sellAuto_giveup 15
 ai_storageAuto 2
 ai_storageAuto_giveup 15
+# getAuto: the item was not in the storage; open it again to look for it after this many seconds
+ai_getAuto_recheck 1800
 # delay between sending cart item add/get packets
 ai_cartAuto 0.15
 
