@@ -12,6 +12,7 @@ sub new {
 	$self->{opened} = 0;
 	$self->{items} = 0;
 	$self->{items_max} = 0;
+	$self->{listing} = 0;
 	return $self;
 }
 
@@ -25,8 +26,25 @@ sub isReady {
 	return $self->{opened} == 1;
 }
 
+##
+# void $Storage->beginList()
+#
+# Called for every packet with a list of items. The server sends the whole contents (in
+# one or several packets) each time a storage is opened, and only then storage_opened.
+# What we remember may be out of date (a guild storage is changed by other players) or
+# belong to another storage (own/guild), so the first packet of a list replaces it.
+sub beginList {
+	my ($self) = @_;
+	return if $self->{listing};
+	$self->clear();
+	$self->{listing} = 1;
+}
+
 sub open {
 	my ($self, $args) = @_;
+	# There are no list packets for an empty storage.
+	$self->clear() if (!$self->{listing} && !$self->{opened}) || $args->{items} == 0;
+	$self->{listing} = 0;
 	$self->{items} = $args->{items};
 	$self->{items_max} = $args->{items_max};
 	if (!$self->{opened}) {
@@ -39,6 +57,7 @@ sub open {
 sub close {
 	my ($self) = @_;
 	$self->{opened} = 0;
+	$self->{listing} = 0;
 }
 
 sub isFull {

@@ -2385,6 +2385,8 @@ sub storage_closed {
 sub storage_items_stackable {
 	my ($self, $args) = @_;
 
+	$char->storage->beginList();
+
 	$self->_items_list({
 		class => 'Actor::Item',
 		hook => 'packet_storage',
@@ -2404,6 +2406,8 @@ sub storage_items_stackable {
 
 sub storage_items_nonstackable {
 	my ($self, $args) = @_;
+
+	$char->storage->beginList();
 
 	$self->_items_list({
 		class => 'Actor::Item',
