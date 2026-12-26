@@ -1186,8 +1186,9 @@ sub actor_movement_interrupted {
 		debug "Movement interrupted, your coordinates: $coords{x}, $coords{y}\n", "parseMsg_move";
 		AI::clear("move");
 	}
-	if ($char->{homunculus} && $char->{homunculus}{ID} eq $actor->{ID}) {
-		AI::clear("move");
+	if ($char->{slaves} && $char->{slaves}{$actor->{ID}}) {
+		# it stopped, not its master
+		$char->{slaves}{$actor->{ID}}->clear("move");
 	}
 }
 
@@ -1550,6 +1551,10 @@ sub cast_cancelled {
 sub deal_add_you {
 	my ($self, $args) = @_;
 
+	# Several items can be on their way: each has its own amount
+	my $amount = delete $currentDeal{sentAmounts}{$args->{index}};
+	$amount = 0 if (!defined $amount);
+
 	if ($args->{fail} == 1) {
 		error T("That person is overweight; you cannot trade.\n"), "deal";
 		return;
@@ -1564,14 +1569,14 @@ sub deal_add_you {
 	return unless $args->{index} > 0;
 
 	my $item = $char->inventory->getByServerIndex($args->{index});
-	# FIXME: quickly add two items => lastItemAmount is lost => inventory corruption; see also Misc::dealAddItem
+	return unless $item;
 	# FIXME: what will be in case of two items with the same nameID?
 	# TODO: no info about items is stored
-	$currentDeal{you}{$item->{nameID}}{amount} += $currentDeal{lastItemAmount};
+	$currentDeal{you}{$item->{nameID}}{amount} += $amount;
 	$currentDeal{you}{$item->{nameID}}{nameID} = $item->{nameID};
-	$item->{amount} -= $currentDeal{lastItemAmount};
-	message TF("You added Item to Deal: %s x %s\n", $item->{name}, $currentDeal{lastItemAmount}), "deal";
-	$itemChange{$item->{name}} -= $currentDeal{lastItemAmount};
+	$item->{amount} -= $amount;
+	message TF("You added Item to Deal: %s x %s\n", $item->{name}, $amount), "deal";
+	$itemChange{$item->{name}} -= $amount;
 	$currentDeal{you_items}++;
 	$args->{item} = $item;
 	$char->inventory->remove($item) if ($item->{amount} <= 0);
@@ -1658,7 +1663,7 @@ sub mercenary_init {
 
 	# ST0's counterpart for ST kRO, since it attempts to support all servers
 	# TODO: we do this for homunculus, mercenary and our char... make 1 function and pass actor and attack_range?
-	if ($config{mercenary_attackDistanceAuto} && $config{attackDistance} != $slave->{attack_range} && exists $slave->{attack_range}) {
+	if ($config{mercenary_attackDistanceAuto} && exists $slave->{attack_range} && $config{mercenary_attackDistance} != $slave->{attack_range}) {
 		message TF("Autodetected attackDistance for mercenary = %s\n", $slave->{attack_range}), "success";
 		configModify('mercenary_attackDistance', $slave->{attack_range}, 1);
 		configModify('mercenary_attackMaxDistance', $slave->{attack_range}, 1);
@@ -1671,18 +1676,19 @@ sub homunculus_property {
 
 	my $slave = $char->{homunculus} or return;
 
+	# compares the new state with the one before
+	homunculus_state_handler($slave, $args);
 	foreach (@{$args->{KEYS}}) {
 		$slave->{$_} = $args->{$_};
 	}
 	$slave->{name} = bytesToString($args->{name});
 
 	Network::Receive::slave_calcproperty_handler($slave, $args);
-	homunculus_state_handler($slave, $args);
 
 	# ST0's counterpart for ST kRO, since it attempts to support all servers
 	# TODO: we do this for homunculus, mercenary and our char... make 1 function and pass actor and attack_range?
 	# or make function in Actor class
-	if ($config{homunculus_attackDistanceAuto} && $config{attackDistance} != $slave->{attack_range} && exists $slave->{attack_range}) {
+	if ($config{homunculus_attackDistanceAuto} && exists $slave->{attack_range} && $config{homunculus_attackDistance} != $slave->{attack_range}) {
 		message TF("Autodetected attackDistance for homunculus = %s\n", $slave->{attack_range}), "success";
 		configModify('homunculus_attackDistance', $slave->{attack_range}, 1);
 		configModify('homunculus_attackMaxDistance', $slave->{attack_range}, 1);
@@ -3835,10 +3841,10 @@ sub skill_used_no_damage {
 		if ($player && ($args->{skillID} == 28 || $args->{skillID} == 29 || $args->{skillID} == 34)) {
 			if ($args->{targetID} eq $accountID) {
 				chatLog("k", "***$source ".$skill->getName()." on $target$extra***\n");
-				sendMessage("pm", getResponse("skillgoodM"), $player->name);
+				sendMessage($messageSender, "pm", getResponse("skillgoodM"), $player->name);
 			} elsif ($monstersList->getByID($args->{targetID})) {
 				chatLog("k", "***$source ".$skill->getName()." on $target$extra***\n");
-				sendMessage("pm", getResponse("skillbadM"), $player->name);
+				sendMessage($messageSender, "pm", getResponse("skillbadM"), $player->name);
 			}
 		}
 	}
@@ -3876,12 +3882,11 @@ sub skills_list {
 		'029D' => [Skill::OWNER_MERC, 'packet_mercSkills', $char->{mercenary}],
 	}->{$args->{switch}}};
 
-	my $skillsIDref = $actor ? \@{$actor->{slave_skillsID}} : \@skillsID;
+	# A slave that is not known yet must not take away the character's own skills
+	my $skillsIDref = $actor ? \@{$actor->{slave_skillsID}} : $args->{switch} eq '010F' ? \@skillsID : [];
 	delete @{$char->{skills}}{@$skillsIDref};
 	@$skillsIDref = ();
 
-	# TODO: $actor can be undefined here
-	undef @{$actor->{slave_skillsID}};
 	for (my $i = 4; $i < $args->{RAW_MSG_SIZE}; $i += 37) {
 		my ($ID, $targetType, $lv, $sp, $range, $handle, $up) = unpack 'v1 V1 v3 Z24 C1', substr $msg, $i, 37;
 		$handle ||= Skill->new(idn => $ID)->getHandle;
@@ -3918,7 +3923,7 @@ sub skill_add {
 	#Fix bug , receive status "Night" 2 time
 	binAdd(\@skillsID, $handle) if (binFind(\@skillsID, $handle) eq "");
 
-	Skill::DynamicInfo::add($args->{skillID}, $handle, $args->{lv}, $args->{sp}, $args->{target}, $args->{target}, Skill::OWNER_CHAR);
+	Skill::DynamicInfo::add($args->{skillID}, $handle, $args->{lv}, $args->{sp}, $args->{range}, $args->{target}, Skill::OWNER_CHAR);
 
 	Plugins::callHook('packet_charSkills', {
 		ID => $args->{skillID},

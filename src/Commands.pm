@@ -1554,10 +1554,8 @@ sub cmdDeal {
 			my $item = shift @items;
 			next if $item->{equipped};
 			my $amount = $item->{amount};
-			if (!$arg[2] || $arg[2] > $amount) {
-				$arg[2] = $amount;
-			}
-			dealAddItem($item, $arg[2]);
+			$amount = $arg[2] if ($arg[2] && $arg[2] < $amount);
+			dealAddItem($item, $amount);
 			$n++;
 		}
 	} elsif ($arg[0] eq "add" && $arg[1] eq "z") {
@@ -3319,6 +3317,7 @@ sub cmdMove {
 			"Usage: move <x> <y> [<map> [<distance from coordinates>]]\n" .
 			"       move <map> [<x> <y> [<distance from coordinates>]]\n" .
 			"       move <portal#>\n");
+		return;
 	}
 
 	# if (($args_split[0] =~ /^\d+$/) && ($args_split[1] =~ /^\d+$/) && ($args_split[2] =~ /^\d+$/)) {

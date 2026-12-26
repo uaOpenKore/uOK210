@@ -1597,7 +1597,7 @@ sub dealAddItem {
 	my ($item, $amount) = @_;
 
 	$messageSender->sendDealAddItem($item->{index}, $amount);
-	$currentDeal{lastItemAmount} = $amount;
+	$currentDeal{sentAmounts}{$item->{index}} = $amount;
 }
 
 ##
@@ -2934,7 +2934,7 @@ sub updateDamageTables {
 					my $attackSeq = ($player->action eq 'route') ? $player->args(1) : $player->args(2);
 					if (
 						!($accountID eq $targetID ? $attackTarget->{dmgToYou} : $attackTarget->{dmgToPlayer}{$targetID})
-						&& !($accountID eq $targetID ? $attackTarget->{dmgToYou} : $attackTarget->{dmgFromPlayer}{$targetID})
+						&& !($accountID eq $targetID ? $attackTarget->{dmgFromYou} : $attackTarget->{dmgFromPlayer}{$targetID})
 						&& distance($monster->{pos_to}, calcPosition($player)) <= $attackSeq->{attackMethod}{distance}
 					) {
 						my $ignore = 0;
@@ -3046,6 +3046,7 @@ sub updatePlayerNameCache {
 # level: 1 to teleport to a random spot, 2 to respawn.
 sub useTeleport {
 	my ($use_lvl, $internal, $emergency) = @_;
+	my $noItem = defined $internal; # called again from below: there is no wing, only the skill is left
 		
 	my %args = (
 		level => $use_lvl, # 1 = Teleport, 2 = respawn
@@ -3079,7 +3080,7 @@ sub useTeleport {
 	# only if we want to use skill ?
 	return if ($char->{muted});
 
-	if ($sk_lvl > 0 && $internal > 0 && ($use_lvl == 1 || !$config{'teleportAuto_useItemForRespawn'})) {
+	if ($sk_lvl > 0 && $internal > 0 && ($use_lvl == 1 || $noItem || !$config{'teleportAuto_useItemForRespawn'})) {
 		# We have the teleport skill, and should use it
 		my $skill = new Skill(handle => 'AL_TELEPORT');
 		if (defined AI::findAction('attack')) {
@@ -3182,7 +3183,7 @@ sub useTeleport {
 	}
 
 	# no item, but skill is still available
-	if ( $sk_lvl > 0 ) {
+	if ( $sk_lvl > 0 && !$noItem ) {
 		message T("No Fly Wing or Butterfly Wing, fallback to Teleport Skill\n"), "useTeleport";
 		return useTeleport($use_lvl, 1, $emergency);
 	}

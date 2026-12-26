@@ -1018,7 +1018,7 @@ sub actor_action {
 	my ($self,$args) = @_;
 	return unless changeToInGameState();
 
-	$args->{damage} = intToSignedShort($args->{damage});
+	$args->{damage} = $args->{switch} eq '008A' ? intToSignedShort($args->{damage}) : intToSignedInt($args->{damage});
 	if ($args->{type} == ACTION_ITEMPICKUP) {
 		# Take item
 		my $source = Actor::get($args->{sourceID});
@@ -1270,7 +1270,8 @@ sub homunculus_info {
 	my ($self, $args) = @_;
 	debug "homunculus_info type: $args->{type}\n", "homunculus";
 	if ($args->{state} == HO_PRE_INIT) {
-		my $state = $char->{homunculus}{state}
+		my $state;
+		$state = $char->{homunculus}{state}
 			if ($char->{homunculus} && $char->{homunculus}{ID} && $char->{homunculus}{ID} ne $args->{ID});
 		$char->{homunculus} = Actor::get($args->{ID}) if ($char->{homunculus}{ID} ne $args->{ID});
 		$char->{homunculus}{state} = $state if (defined $state);
@@ -2693,7 +2694,7 @@ sub character_moves {
 	if (AI::action eq "mapRoute" && $config{route_escape_reachedNoPortal} && $dist eq "0.0"){
 	   if (!$portalsID[0]) {
 		if ($config{route_escape_shout} ne "" && !defined($timeout{ai_route_escape}{time})){
-			sendMessage("c", $config{route_escape_shout});
+			sendMessage($messageSender, "c", $config{route_escape_shout});
 		}
  	   	 $timeout{ai_route_escape}{time} = time;
 	   	 AI::queue("escape");
