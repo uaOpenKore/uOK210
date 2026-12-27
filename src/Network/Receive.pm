@@ -604,7 +604,7 @@ sub actor_display {
 	$actor->{pos_to} = {%coordsTo};
 	$actor->{walk_speed} = $args->{walk_speed} / 1000 if (exists $args->{walk_speed} && $args->{switch} ne "0086");
 	$actor->{time_move} = time;
-	$actor->{time_move_calc} = distance(\%coordsFrom, \%coordsTo) * $actor->{walk_speed};
+	$actor->{time_move_calc} = calcMoveTime($actor);
 	# 0086 would need that?
 	$actor->{object_type} = $args->{object_type} if (defined $args->{object_type});
 
@@ -1273,7 +1273,15 @@ sub homunculus_info {
 		my $state;
 		$state = $char->{homunculus}{state}
 			if ($char->{homunculus} && $char->{homunculus}{ID} && $char->{homunculus}{ID} ne $args->{ID});
-		$char->{homunculus} = Actor::get($args->{ID}) if ($char->{homunculus}{ID} ne $args->{ID});
+		if ($char->{homunculus}{ID} ne $args->{ID}) {
+			my $actor = Actor::get($args->{ID});
+			if (!$actor->isa('Actor::Slave')) {
+				# It is not on the screen: dead, or its appearance comes later
+				$actor = new Actor::Slave(6001);
+				$actor->{ID} = $args->{ID};
+			}
+			$char->{homunculus} = $actor;
+		}
 		$char->{homunculus}{state} = $state if (defined $state);
 		$char->{homunculus}{map} = $field->baseName;
 		unless ($char->{slaves}{$char->{homunculus}{ID}}) {
@@ -2685,7 +2693,7 @@ sub character_moves {
 	my $dist = sprintf("%.1f", distance($char->{pos}, $char->{pos_to}));
 	debug "You're moving from ($char->{pos}{x}, $char->{pos}{y}) to ($char->{pos_to}{x}, $char->{pos_to}{y}) - distance $dist\n", "parseMsg_move";
 	$char->{time_move} = time;
-	$char->{time_move_calc} = distance($char->{pos}, $char->{pos_to}) * ($char->{walk_speed} || 0.12);
+	$char->{time_move_calc} = calcMoveTime($char);
 
 	# Correct the direction in which we're looking
 	my (%vec, $degree);

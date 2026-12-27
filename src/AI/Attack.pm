@@ -33,6 +33,7 @@ use Skill;
 use Utils;
 use Utils::Benchmark;
 use Utils::PathFinding;
+use Utils::ServerPath qw(serverDistance);
 
 
 sub process {
@@ -57,32 +58,10 @@ sub process {
 		undef $args->{avoiding};
 
 	} elsif (((AI::action eq "route" && AI::action(1) eq "attack") || (AI::action eq "move" && AI::action(2) eq "attack"))
-	   && $args->{attackID} && timeOut($AI::Temp::attack_route_adjust, 1)) {
-		# We're on route to the monster; check whether the monster has moved
-		my $ID = $args->{attackID};
-		my $attackSeq = (AI::action eq "route") ? AI::args(1) : AI::args(2);
-		my $target = Actor::get($ID);
-
-		if ($target->{type} ne 'Unknown' && $attackSeq->{monsterPos} && %{$attackSeq->{monsterPos}}
-		 && round(distance(calcPosition($target), $attackSeq->{monsterPos})) > $attackSeq->{attackMethod}{maxDistance}) {
-			# Monster has moved; stop moving and let the attack AI readjust route
-			AI::dequeue;
-			AI::dequeue if (AI::action eq "route");
-
-			$attackSeq->{ai_attack_giveup}{time} = time;
-			debug "Target has moved more than $attackSeq->{attackMethod}{maxDistance} blocks; readjusting route\n", "ai_attack";
-
-		} elsif ($target->{type} ne 'Unknown' && $attackSeq->{monsterPos} && %{$attackSeq->{monsterPos}}
-		 && round(distance(calcPosition($target), calcPosition($char))) <= $attackSeq->{attackMethod}{maxDistance}) {
-			# Monster is within attack range; stop moving
-			AI::dequeue;
-			AI::dequeue if (AI::action eq "route");
-
-			$attackSeq->{ai_attack_giveup}{time} = time;
-			debug "Target at ($attackSeq->{monsterPos}{x},$attackSeq->{monsterPos}{y}) is now within " .
-				"$attackSeq->{attackMethod}{maxDistance} blocks; stop moving\n", "ai_attack";
-		}
+	   && $args->{attackID} && timeOut($AI::Temp::attack_route_adjust, 0.25)) {
+		adjustApproach($char, $args->{attackID}, (AI::action eq "route") ? AI::args(1) : AI::args(2));
 		$AI::Temp::attack_route_adjust = time;
+		$args = AI::args;
 	}
 
 	if (AI::action eq "attack") {
@@ -132,6 +111,33 @@ sub process {
 	}
 
 	Benchmark::end("ai_attack") if DEBUG;
+}
+
+# We are on the way to the monster. Stop walking if it can be hit already, or
+# if it turned and can not be hit from the place we are going to.
+# $actor is you or your slave.
+sub adjustApproach {
+	my ($actor, $ID, $attackSeq) = @_;
+	my $approach = $attackSeq->{approach} or return;
+	my $target = $monsters{$ID} || $players{$ID} or return;
+	my ($maxDistance, $overCliffs) = @{$approach}{qw(maxDistance overCliffs)};
+
+	if (canAttack(calcPosition($actor), calcPosition($target), $maxDistance, $overCliffs) == 1) {
+		debug "Target is now within $maxDistance blocks; stop moving\n", "ai_attack";
+
+	} elsif ($approach->{time_move} != $target->{time_move}) {
+		$approach->{time_move} = $target->{time_move};
+		return if canAttack($approach->{spot}, $target->{pos_to}, $maxDistance, $overCliffs) == 1;
+		debug "Target has turned; readjusting route\n", "ai_attack";
+
+	} else {
+		return;
+	}
+
+	delete $attackSeq->{approach};
+	$actor->dequeue;
+	$actor->dequeue if ($actor->action eq "route");
+	$attackSeq->{ai_attack_giveup}{time} = time;
 }
 
 sub shouldGiveUp {
@@ -284,6 +290,33 @@ sub blockToRunTo {
 	return $bestBlock;
 }
 
+# Walk to the place from which the target can be attacked
+sub approach {
+	my ($actor, $target, $spot, $maxDistance, $overCliffs) = @_;
+	my $args = $actor->args;
+	$args->{move_start} = time;
+	$args->{approach} = {
+		spot => $spot,
+		time_move => $target->{time_move},
+		maxDistance => $maxDistance,
+		overCliffs => $overCliffs,
+	};
+	return $actor->route(undef, @{$spot}{qw(x y)},
+		maxRouteTime => $config{$actor->{configPrefix}.'attackMaxRouteTime'},
+		attackID => $target->{ID},
+		noMapRoute => 1,
+		noAvoidWalls => 1);
+}
+
+# The player we follow, if it is on the screen
+sub masterToFollow {
+	return if !$config{follow};
+	foreach (values %players) {
+		return $_ if $_->{name} eq $config{followTarget};
+	}
+	return;
+}
+
 sub main {
 	my $args = AI::args;
 
@@ -305,12 +338,10 @@ sub main {
 	my $target = Actor::get($ID);
 	my $myPos = $char->{pos_to};
 	my $monsterPos = $target->{pos_to};
-	my $monsterDist = round(distance($myPos, $monsterPos));
-
-	my ($realMyPos, $realMonsterPos, $realMonsterDist, $hitYou);
+	my $hitYou;
 	my $realMyPos = calcPosition($char);
 	my $realMonsterPos = calcPosition($target);
-	my $realMonsterDist = round(distance($realMyPos, $realMonsterPos));
+	my $realMonsterDist = serverDistance($realMyPos, $realMonsterPos);
 	if (!$config{'runFromTarget'}) {
 		$myPos = $realMyPos;
 		$monsterPos = $realMonsterPos;
@@ -432,6 +463,19 @@ sub main {
 
 
 
+	# May we shoot over cliffs? Walls always stop a hit on the server.
+	my $overCliffs = !$config{attackCheckLOS} || $config{attackCanSnipe} || $args->{attackMethod}{distance} <= 2;
+	my $maxDistance = $args->{attackMethod}{maxDistance};
+	my $canAttack = canAttack($realMyPos, $realMonsterPos, $maxDistance, $overCliffs);
+	my %meeting = (
+		overCliffs => $overCliffs,
+		minDistance => $config{runFromTarget} ? min($config{runFromTarget_dist}, int($maxDistance)) : 1,
+	);
+	if (my $master = masterToFollow()) {
+		$meeting{near} = calcPosition($master);
+		$meeting{nearDistance} = $config{followDistanceMax};
+	}
+
 	my $bestBlock;
 	if ($char->{sitting}) {
 		ai_setSuspend(0);
@@ -447,96 +491,41 @@ sub main {
 			useTeleport(1);
 		}
 
-	} elsif (
-		$config{attackCheckLOS} && $args->{attackMethod}{distance} > 2
-		&& (($config{attackCanSnipe} && !checkLineSnipable($realMyPos, $realMonsterPos))
-		|| (!$config{attackCanSnipe} && $realMonsterDist <= $args->{attackMethod}{maxDistance} && !checkLineWalkable($realMyPos, $realMonsterPos, 1)))
-	) {
-		# We are a ranged attacker without LOS
-		# Calculate squares around monster within shooting range, but not
-		# closer than runFromTarget_dist
-		my @stand = calcRectArea2($realMonsterPos->{x}, $realMonsterPos->{y},
-					  $args->{attackMethod}{distance},
-								  $config{runFromTarget} ? $config{runFromTarget_dist} : 0);
-
-		my ($master, $masterPos);
-		if ($config{follow}) {
-			foreach (keys %players) {
-				if ($players{$_}{name} eq $config{followTarget}) {
-					$master = $players{$_};
-					last;
-				}
-			}
-			$masterPos = calcPosition($master) if $master;
-		}
-
-		# Determine which of these spots are snipable
-		my $best_spot;
-		my $best_dist;
-		for my $spot (@stand) {
-			# Is this spot acceptable?
-			# 1. It must have LOS to the target ($realMonsterPos).
-			# 2. It must be within $config{followDistanceMax} of
-			#    $masterPos, if we have a master.
-			if (
-			    $field->isWalkable($spot->{x}, $spot->{y})
-				&& ($realMyPos->{x} != $spot->{x} || $realMyPos->{y} != $spot->{y})
-				# the same check that sent us here, or we would never be satisfied
-				&& ($config{attackCanSnipe} ? checkLineSnipable($spot, $realMonsterPos) : checkLineWalkable($spot, $realMonsterPos, 1))
-				&& (!$master || round(distance($spot, $masterPos)) <= $config{followDistanceMax})
-			) {
-				my $dist = distance($realMyPos, $spot);
-				if (!defined($best_dist) || $dist < $best_dist) {
-					$best_dist = $dist;
-					$best_spot = $spot;
-				}
-			}
-		}
-
-		# Move to the closest spot
+	} elsif ($canAttack == -1) {
+		# Close enough, but there is a wall between us
 		my $msg = "No LOS from ($realMyPos->{x}, $realMyPos->{y}) to target ($realMonsterPos->{x}, $realMonsterPos->{y})";
-		if ($best_spot) {
-			message TF("%s; moving to (%s, %s)\n", $msg, $best_spot->{x}, $best_spot->{y});
-			if ($config{attackChangeTarget} == 1) {
-				# Restart attack from processAutoAttack
-				AI::dequeue;
-				$char->route(undef, @{$best_spot}{qw(x y)}, LOSSubRoute => 1);
-			} else {
-				$char->route(undef, @{$best_spot}{qw(x y)});
-			}
-		} else {
+		my $spot = meetingPosition($char, $target, $maxDistance, %meeting);
+		if (!$spot) {
 			warning TF("%s; no acceptable place to stand\n", $msg);
 			$target->{attack_failedLOS} = time;
 			AI::dequeue;
+		} elsif ($config{attackChangeTarget} == 1) {
+			message TF("%s; moving to (%s, %s)\n", $msg, $spot->{x}, $spot->{y});
+			# Restart attack from processAutoAttack
+			AI::dequeue;
+			$char->route(undef, @{$spot}{qw(x y)}, LOSSubRoute => 1);
+		} else {
+			message TF("%s; moving to (%s, %s)\n", $msg, $spot->{x}, $spot->{y});
+			approach($char, $target, $spot, $maxDistance, $overCliffs);
 		}
 
 	} elsif ($config{'runFromTarget'} && ($realMonsterDist < $config{'runFromTarget_dist'} || $hitYou)
-	 && ($bestBlock = blockToRunTo($myPos, $monsterPos, $hitYou, $config{'runFromTarget_dist'}))) {
+	 && ($bestBlock = meetingPosition($char, $target, $maxDistance, %meeting, run => 1)
+		|| blockToRunTo($myPos, $monsterPos, $hitYou, $config{'runFromTarget_dist'}))) {
 		$args->{avoiding} = 1;
 		$char->move(@{$bestBlock}{qw(x y)}, $ID);
 
-	} elsif ($realMonsterDist > $args->{attackMethod}{maxDistance}
-	  && !timeOut($args->{ai_attack_giveup})) {
+	} elsif ($canAttack == 0 && !timeOut($args->{ai_attack_giveup})) {
 		# The target monster moved; move to target
-		$args->{move_start} = time;
-		$args->{monsterPos} = {%{$monsterPos}};
+		my $spot = meetingPosition($char, $target, $maxDistance, %meeting);
+		debug "Target distance $realMonsterDist is >$maxDistance; moving to target: " .
+			"from ($realMyPos->{x},$realMyPos->{y}) to " . ($spot ? "($spot->{x},$spot->{y})" : "nowhere") . "\n", "ai_attack";
 
-		my $pos = meetingPosition($target, $args->{attackMethod}{maxDistance});
-
-		my $dist = sprintf("%.1f", $monsterDist);
-		debug "Target distance $dist is >$args->{attackMethod}{maxDistance}; moving to target: " .
-			"from ($myPos->{x},$myPos->{y}) to ($pos->{x},$pos->{y})\n", "ai_attack";
-
-		my $result = $char->route(undef, @{$pos}{qw(x y)},
-			maxRouteTime => $config{'attackMaxRouteTime'},
-			attackID => $ID,
-			noMapRoute => 1,
-			noAvoidWalls => 1);
-		if (!$result) {
+		if (!$spot || !approach($char, $target, $spot, $maxDistance, $overCliffs)) {
 			# Unable to calculate a route to target
 			$target->{attack_failed} = time;
 			AI::dequeue;
-				message T("Unable to calculate a route to target, dropping target\n"), "ai_attack";
+			message T("Unable to calculate a route to target, dropping target\n"), "ai_attack";
 			if ($config{'teleportAuto_dropTarget'}) {
 				message T("Teleport due to dropping attack target\n");
 				useTeleport(1);

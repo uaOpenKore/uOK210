@@ -7,6 +7,7 @@ use Globals;
 use Log qw/message warning error debug/;
 use Utils;
 use Misc;
+use Utils::ServerPath qw(serverDistance);
 use Translation;
 
 use AI::Slave::Homunculus;
@@ -280,31 +281,9 @@ sub processAttack {
 		undef $slave->args->{avoiding};
 
 	} elsif ((($slave->action eq "route" && $slave->action (1) eq "attack") || ($slave->action eq "move" && $slave->action (2) eq "attack"))
-	   && $slave->args->{attackID} && timeOut($slave->{slave_attack_route_adjust}, 1)) {
-		# We're on route to the monster; check whether the monster has moved
-		my $ID = $slave->args->{attackID};
-		my $attackSeq = ($slave->action eq "route") ? $slave->args (1) : $slave->args (2);
-		my $target = Actor::get($ID);
-
-		if ($target->{type} ne 'Unknown' && $attackSeq->{monsterPos} && %{$attackSeq->{monsterPos}}
-		 && distance(calcPosition($target), $attackSeq->{monsterPos}) > $attackSeq->{attackMethod}{maxDistance}) {
-			# Monster has moved; stop moving and let the attack AI readjust route
-			$slave->dequeue;
-			$slave->dequeue if $slave->action eq "route";
-
-			$attackSeq->{ai_attack_giveup}{time} = time;
-			debug "Slave target has moved more than $attackSeq->{attackMethod}{maxDistance} blocks; readjusting route\n", "ai_attack";
-
-		} elsif ($target->{type} ne 'Unknown' && $attackSeq->{monsterPos} && %{$attackSeq->{monsterPos}}
-		 && distance(calcPosition($target), calcPosition($slave)) <= $attackSeq->{attackMethod}{maxDistance}) {
-			# Monster is within attack range; stop moving
-			$slave->dequeue;
-			$slave->dequeue if $slave->action eq "route";
-
-			$attackSeq->{ai_attack_giveup}{time} = time;
-			debug "Slave target at ($attackSeq->{monsterPos}{x},$attackSeq->{monsterPos}{y}) is now within " .
-				"$attackSeq->{attackMethod}{maxDistance} blocks; stop moving\n", "ai_attack";
-		}
+	   && $slave->args->{attackID} && timeOut($slave->{slave_attack_route_adjust}, 0.25)) {
+		AI::Attack::adjustApproach($slave, $slave->args->{attackID},
+			($slave->action eq "route") ? $slave->args(1) : $slave->args(2));
 		$slave->{slave_attack_route_adjust} = time;
 	}
 
@@ -377,12 +356,11 @@ sub processAttack {
 		my $target = Actor::get($ID);
 		my $myPos = $slave->{pos_to};
 		my $monsterPos = $target->{pos_to};
-		my $monsterDist = distance($myPos, $monsterPos);
 
-		my ($realMyPos, $realMonsterPos, $realMonsterDist, $hitYou);
+		my $hitYou;
 		my $realMyPos = calcPosition($slave);
 		my $realMonsterPos = calcPosition($target);
-		my $realMonsterDist = distance($realMyPos, $realMonsterPos);
+		my $realMonsterDist = serverDistance($realMyPos, $realMonsterPos);
 		if (!$config{$slave->{configPrefix}.'runFromTarget'}) {
 			$myPos = $realMyPos;
 			$monsterPos = $realMonsterPos;
@@ -438,6 +416,16 @@ sub processAttack {
 			$args->{attackMethod}{maxDistance} = $args->{attackMethod}{distance};
 		}
 
+		my $runDistance = $config{$slave->{configPrefix}.'runFromTarget'} ? $config{$slave->{configPrefix}.'runFromTarget_dist'} : 0;
+		my $maxDistance = $args->{attackMethod}{maxDistance};
+		my $canAttack = canAttack($realMyPos, $realMonsterPos, $maxDistance);
+		# The slave must not go too far from us
+		my %meeting = (
+			minDistance => min($runDistance, int($maxDistance)),
+			near => $char->{pos_to},
+			nearDistance => 15,
+		);
+
 		my $bestBlock;
 		if (!$cleanMonster) {
 			# Drop target if it's already attacked by someone else
@@ -450,84 +438,35 @@ sub processAttack {
 				useTeleport(1);
 			}
 
-		} elsif ($config{$slave->{configPrefix}.'attackCheckLOS'} &&
-			 $args->{attackMethod}{distance} > 2 &&
-			 !checkLineSnipable($realMyPos, $realMonsterPos)) {
-			# We are a ranged attacker without LOS
-
-			# Calculate squares around monster within shooting range, but not
-			# closer than runFromTarget_dist
-			my @stand = calcRectArea2($realMonsterPos->{x}, $realMonsterPos->{y},
-						  $args->{attackMethod}{distance},
-									  $config{$slave->{configPrefix}.'runFromTarget'} ? $config{$slave->{configPrefix}.'runFromTarget_dist'} : 0);
-
-			# Determine which of these spots are snipable
-			my $best_spot;
-			my $best_dist;
-			for my $spot (@stand) {
-				# Is this spot acceptable?
-				# 1. It must have LOS to the target ($realMonsterPos).
-				# 2. It must be within $config{followDistanceMax} of
-				#    $masterPos, if we have a master.
-				if ($field->isWalkable($spot->{x}, $spot->{y}) && checkLineSnipable($spot, $realMonsterPos) &&
-				    (distance($spot, $char->{pos_to}) <= 15)) {
-					# FIXME: use route distance, not pythagorean distance
-					my $dist = distance($realMyPos, $spot);
-					if (!defined($best_dist) || $dist < $best_dist) {
-						$best_dist = $dist;
-						$best_spot = $spot;
-					}
-				}
-			}
-
-			# Move to the closest spot
+		} elsif ($canAttack == -1) {
+			# Close enough, but there is a wall in the way
 			my $msg = TF("%s has no LOS from (%d, %d) to target (%d, %d)", $slave, $realMyPos->{x}, $realMyPos->{y}, $realMonsterPos->{x}, $realMonsterPos->{y});
-			if ($best_spot) {
-				message TF("%s; moving to (%s, %s)\n", $msg, $best_spot->{x}, $best_spot->{y}), 'homunculus_attack';
-				$slave->route(undef, @{$best_spot}{qw(x y)});
+			if (my $spot = meetingPosition($slave, $target, $maxDistance, %meeting)) {
+				message TF("%s; moving to (%s, %s)\n", $msg, $spot->{x}, $spot->{y}), 'homunculus_attack';
+				AI::Attack::approach($slave, $target, $spot, $maxDistance);
 			} else {
 				warning TF("%s; no acceptable place to stand\n", $msg);
+				$target->{homunculus_attack_failed} = time if $monsters{$ID};
 				$slave->dequeue;
 			}
 
-		} elsif ($config{$slave->{configPrefix}.'runFromTarget'} && ($monsterDist < $config{$slave->{configPrefix}.'runFromTarget_dist'} || $hitYou)
-		 && ($bestBlock = AI::Attack::blockToRunTo($myPos, $monsterPos, $hitYou, $config{$slave->{configPrefix}.'runFromTarget_dist'}))) {
+		} elsif ($runDistance && ($realMonsterDist < $runDistance || $hitYou)
+		 && ($bestBlock = meetingPosition($slave, $target, $maxDistance, %meeting, run => 1)
+			|| AI::Attack::blockToRunTo($myPos, $monsterPos, $hitYou, $runDistance))) {
 			$slave->args->{avoiding} = 1;
 			$slave->move($bestBlock->{x}, $bestBlock->{y}, $ID);
 
-		} elsif (!$config{$slave->{configPrefix}.'runFromTarget'} && $monsterDist > $args->{attackMethod}{maxDistance}
-		  && !timeOut($args->{ai_attack_giveup})) {
+		} elsif ($canAttack == 0 && !timeOut($args->{ai_attack_giveup})) {
 			# The target monster moved; move to target
-			$args->{move_start} = time;
-			$args->{monsterPos} = {%{$monsterPos}};
+			my $spot = meetingPosition($slave, $target, $maxDistance, %meeting);
+			debug "Slave target distance $realMonsterDist is >$maxDistance; moving to target: " .
+				"from ($realMyPos->{x},$realMyPos->{y}) to " . ($spot ? "($spot->{x},$spot->{y})" : "nowhere") . "\n", "ai_attack";
 
-			# Calculate how long it would take to reach the monster.
-			# Calculate where the monster would be when you've reached its
-			# previous position.
-			my $time_needed;
-			if (objectIsMovingTowards($target, $slave, 45)) {
-				$time_needed = $monsterDist * $slave->{walk_speed};
-			} else {
-				# If monster is not moving towards you, then you need more time to walk
-				$time_needed = $monsterDist * $slave->{walk_speed} + 2;
-			}
-			my $pos = calcPosition($target, $time_needed);
-
-			my $dist = sprintf("%.1f", $monsterDist);
-			debug "Slave target distance $dist is >$args->{attackMethod}{maxDistance}; moving to target: " .
-				"from ($myPos->{x},$myPos->{y}) to ($pos->{x},$pos->{y})\n", "ai_attack";
-
-			my $result = $slave->route(undef, @{$pos}{qw(x y)},
-				distFromGoal => $args->{attackMethod}{distance},
-				maxRouteTime => $config{$slave->{configPrefix}.'attackMaxRouteTime'},
-				attackID => $ID,
-				noMapRoute => 1,
-				noAvoidWalls => 1);
-			if (!$result) {
+			if (!$spot || !AI::Attack::approach($slave, $target, $spot, $maxDistance)) {
 				# Unable to calculate a route to target
 				$target->{homunculus_attack_failed} = time;
 				$slave->dequeue;
- 				message TF("Unable to calculate a route to %s target, dropping target\n", $slave), 'homunculus_attack';
+				message TF("Unable to calculate a route to %s target, dropping target\n", $slave), 'homunculus_attack';
 				if ($config{$slave->{configPrefix}.'teleportAuto_dropTarget'}) {
 					message TF("Teleport due to dropping %s attack target\n", $slave), 'teleport';
 					useTeleport(1);
@@ -539,9 +478,8 @@ sub processAttack {
 			# Attack the target. In case of tanking, only attack if it hasn't been hit once.
 			if (!$slave->args->{firstAttack}) {
 				$slave->args->{firstAttack} = 1;
-				my $dist = sprintf("%.1f", $monsterDist);
 				my $pos = "$myPos->{x},$myPos->{y}";
-				debug "Slave is ready to attack target (which is $dist blocks away); we're at ($pos)\n", "ai_attack";
+				debug "Slave is ready to attack target (which is $realMonsterDist blocks away); we're at ($pos)\n", "ai_attack";
 			}
 
 			$args->{unstuck}{time} = time if (!$args->{unstuck}{time});

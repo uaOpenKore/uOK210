@@ -1881,8 +1881,9 @@ sub monster_ranged_attack {
 
 	my $monster = $monstersList->getByID($ID);
 	$monster->{pos_attack_info} = {%coords1} if ($monster);
-	$char->{pos} = {%coords2};
-	$char->{pos_to} = {%coords2};
+	# The server told where both stand right now
+	Misc::placeActor($monster, \%coords1) if ($monster);
+	Misc::placeActor($char, \%coords2);
 	debug "Received attack location - monster: $coords1{x},$coords1{y} - " .
 		"you: $coords2{x},$coords2{y}\n", "parseMsg_move", 2;
 }

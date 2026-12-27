@@ -16,6 +16,7 @@ PackageDefender.pm
 PathFinding.pm
 PerlLauncher.pm
 Rijndael.pm
+ServerPath.pm
 Set.pm
 StringScanner.pm
 TextReader.pm

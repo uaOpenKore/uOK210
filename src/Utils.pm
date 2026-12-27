@@ -30,7 +30,8 @@ use base qw(Exporter);
 use Config;
 use FastUtils;
 
-use Globals qw($masterServer);
+use Globals qw($masterServer $field);
+use Utils::ServerPath qw(serverPath straightPath pathTime pathStepsAt);
 use Utils::DataStructures (':all', '!/^binFind$/');
 
 
@@ -38,9 +39,9 @@ our @EXPORT = (
 	@{$Utils::DataStructures::EXPORT_TAGS{all}},
 
 	# Math
-	qw(calcPosFromTime calcPosition calcTime checkMovementDirection countSteps distance
+	qw(calcMoveTime calcPosFromTime calcPosition calcTime checkMovementDirection countSteps distance
 	intToSignedInt intToSignedShort
-	blockDistance getVector moveAlong moveAlongVector
+	blockDistance getVector moveAlong moveAlongVector movePath
 	normalize vectorToDegree max min round ceil),
 	# OS-specific
 	qw(checkLaunchedApp launchApp launchScript),
@@ -168,9 +169,8 @@ sub calcTime {
 }
 
 ##
-# calcPosition(object, [extra_time, float])
+# calcPosition(object, [extra_time])
 # object: $char (yourself), or a value in %monsters or %players.
-# float: If set to 1, return coordinates as floating point.
 # Returns: reference to a position hash.
 #
 # The position information server that the server sends indicates a motion:
@@ -189,24 +189,40 @@ sub calcTime {
 # # Calculate where the player will be after 2 seconds
 # $pos = calcPosition($players{$ID}, 2);
 sub calcPosition {
-	my ($object, $extra_time, $float) = @_;
+	my ($object, $extra_time) = @_;
 	my $time_needed = $object->{time_move_calc};
-	my $elasped = time - $object->{time_move} + $extra_time;
+	my $elapsed = time - $object->{time_move} + $extra_time;
 
-	if ($elasped >= $time_needed || !$time_needed) {
-		return $object->{pos_to};
-	} else {
-		my (%vec, %result, $dist);
-		my $pos = $object->{pos};
-		my $pos_to = $object->{pos_to};
+	return $object->{pos_to} if ($elapsed >= $time_needed || !$time_needed);
 
-		getVector(\%vec, $pos_to, $pos);
-		$dist = (distance($pos, $pos_to) - 1) * ($elasped / $time_needed);
-		moveAlongVector(\%result, $pos, \%vec, $dist);
-		$result{x} = int sprintf("%.0f", $result{x}) if (!$float);
-		$result{y} = int sprintf("%.0f", $result{y}) if (!$float);
-		return \%result;
+	my $path = movePath($object);
+	return { %{$path->[pathStepsAt($path, $object->{walk_speed} || 0.12, $elapsed)]} };
+}
+
+##
+# Array* movePath(object)
+#
+# Returns the cells $object passes on its current walk, from {pos} to {pos_to},
+# the way the server leads it. The path is kept until the object walks again.
+sub movePath {
+	my ($object) = @_;
+	my ($pos, $pos_to) = @{$object}{qw(pos pos_to)};
+	my $key = join ' ', $pos->{x}, $pos->{y}, $pos_to->{x}, $pos_to->{y}, ($field ? $field->{name} : '');
+	my $known = $object->{move_path};
+	if (!$known || $known->{key} ne $key) {
+		my $path = $field && $field->{rawMap} && serverPath($field, $pos, $pos_to);
+		$known = $object->{move_path} = { key => $key, path => $path || straightPath($pos, $pos_to) };
 	}
+	return $known->{path};
+}
+
+##
+# float calcMoveTime(object)
+#
+# Returns the time $object needs for its current walk, in seconds.
+sub calcMoveTime {
+	my ($object) = @_;
+	return pathTime(movePath($object), $object->{walk_speed} || 0.12);
 }
 
 ##

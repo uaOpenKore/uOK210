@@ -36,6 +36,7 @@ use FileParsers;
 use Settings;
 use Utils;
 use Utils::Assert;
+use Utils::ServerPath qw(pathStepsAt reachableCells serverDistance serverLOS);
 use Skill;
 use Field;
 use Network;
@@ -70,6 +71,7 @@ our @EXPORT = (
 	# Field math
 	qw/calcRectArea
 	calcRectArea2
+	canAttack
 	checkLineSnipable
 	checkLineWalkable
 	checkWallLength
@@ -2138,77 +2140,97 @@ sub manualMove {
 }
 
 ##
-# meetingPosition(ID, attackMaxDistance)
-# ID: ID of the character to meet.
-# attackMaxDistance: attack distance based on attack method.
+# int canAttack(Hash* from, Hash* to, float maxDistance, [boolean overCliffs = true])
+# from, to: the cells of the attacker and of the target.
+# maxDistance: attack distance based on attack method.
+# overCliffs: whether the attacker may shoot over cliffs and water.
 #
-# Returns: the position where the character should go to meet a moving monster.
+# Whether the server would accept an attack:
+# 1 if it would, 0 if the target is too far, -1 if there is a wall in the way.
+sub canAttack {
+	my ($from, $to, $maxDistance, $overCliffs) = @_;
+	my $distance = serverDistance($from, $to);
+	return 1 if $distance < 2;
+	return 0 if $distance > $maxDistance;
+	return 1 if !$field || !$field->{rawMap};
+	return -1 if !serverLOS($field, $from, $to);
+	return -1 if defined $overCliffs && !$overCliffs && !checkLineWalkable($from, $to, 1);
+	return 1;
+}
+
+##
+# void placeActor(Actor actor, Hash* pos)
+#
+# The server told that $actor stands at $pos now. If it was walking, it goes on
+# from there to the same destination.
+sub placeActor {
+	my ($actor, $pos) = @_;
+	my $walking = $actor->{time_move_calc} && time - $actor->{time_move} < $actor->{time_move_calc}
+		&& defined $actor->{pos_to}{x};
+	$actor->{pos} = {%{$pos}};
+	$actor->{pos_to} = {%{$pos}} if !$walking;
+	$actor->{time_move} = time;
+	$actor->{time_move_calc} = calcMoveTime($actor);
+}
+
+##
+# Hash* meetingPosition(Actor actor, Actor target, float maxDistance, [options])
+# actor: who attacks, you or your slave.
+# maxDistance: attack distance based on attack method.
+#
+# Options:
+# `l
+# - overCliffs: see canAttack().
+# - minDistance: do not come closer to the target than this.
+# - run: only cells the actor reaches before the target does.
+# - near, nearDistance: prefer cells within nearDistance of the cell 'near' (your master).
+# `l`
+#
+# Returns: the cell which the actor reaches first, and from which it can attack
+# the target at that moment; undef if there is none.
+use constant MEETING_MAX_STEPS => 30;
 sub meetingPosition {
-	my ($target, $attackMaxDistance) = @_;
-	my $monsterSpeed = ($target->{walk_speed}) ? 1 / $target->{walk_speed} : 0;
-	my $timeMonsterMoves = time - $target->{time_move};
+	my ($actor, $target, $maxDistance, %options) = @_;
+	return if !$field || !$field->{rawMap};
 
-	my %monsterPos;
-	$monsterPos{x} = $target->{pos}{x};
-	$monsterPos{y} = $target->{pos}{y};
-	my %monsterPosTo;
-	$monsterPosTo{x} = $target->{pos_to}{x};
-	$monsterPosTo{y} = $target->{pos_to}{y};
+	my $speed = $actor->{walk_speed} || 0.12;
+	my $targetSpeed = $target->{walk_speed} || 0.12;
+	my $targetPath = movePath($target);
+	my $targetTime = time - $target->{time_move};
+	# It does not walk any more, or it never did
+	$targetPath = [$target->{pos_to}] if !$target->{time_move_calc} || $targetTime >= $target->{time_move_calc};
+	my $targetPos = $targetPath->[pathStepsAt($targetPath, $targetSpeed, $targetTime)];
+	my $minDistance = max($options{minDistance} || 1, 1);
+	my $portalDistance = $config{attackMinPortalDistance} || 0;
 
-	my %realMonsterPos = calcPosFromTime(\%monsterPos, \%monsterPosTo, $monsterSpeed, $timeMonsterMoves);
-	
-	my $mySpeed = ($char->{walk_speed}) ? 1 / $char->{walk_speed} : 0;
-	my $timeCharMoves = time - $char->{time_move};
+	my $myPos = calcPosition($actor);
+	my $second;
+	# The nearest cells come first, so the first good one is the best one
+	foreach my $cell (@{reachableCells($field, $myPos, MEETING_MAX_STEPS)}) {
+		my ($x, $y, $cost) = @{$cell};
+		next if !$cost;
+		my $spot = { x => $x, y => $y };
+		my $time = $cost * $speed;
 
-	my %myPos;
-	$myPos{x} = $char->{pos}{x};
-	$myPos{y} = $char->{pos}{y};
-	my %myPosTo;
-	$myPosTo{x} = $char->{pos_to}{x};
-	$myPosTo{y} = $char->{pos_to}{y};
+		# Where the target will be by then, if it does not turn
+		my $there = @{$targetPath} > 1
+			? $targetPath->[pathStepsAt($targetPath, $targetSpeed, $targetTime + $time)]
+			: $targetPos;
+		my $distance = serverDistance($spot, $there);
+		next if $distance < $minDistance || ($distance > $maxDistance && $distance > 1);
 
-	my %realMyPos = calcPosFromTime(\%myPos, \%myPosTo, $mySpeed, $timeCharMoves);
-
-	my $timeMonsterWalks;
-	my $timeCharWalks;
-	my %monsterStep;
-	my %charStep;
-	# There can not be zero step if monster moves
-	for (my $monsterStep = 1; $monsterStep <= countSteps(\%realMonsterPos, \%monsterPosTo); $monsterStep++) {
-		# Calculate the steps
-		%monsterStep = moveAlong(\%realMonsterPos, \%monsterPosTo, $monsterStep);
-
-		# Calculate time to walk for monster
-		$timeMonsterWalks = calcTime(\%realMonsterPos, \%monsterStep, $monsterSpeed);
-
-		# Character's route to monsterStep position
-		for (my $charStep = 0; $charStep <= countSteps(\%realMyPos, \%monsterStep); $charStep++) {
-			# Calculate the steps
-			%charStep = moveAlong(\%realMyPos, \%monsterStep, $charStep);
-
-			# Check whether the distance is fine
-			if (round(distance(\%charStep, \%monsterStep)) <= $attackMaxDistance) {
-				# Calculate time to walk for char
-				$timeCharWalks = calcTime(\%realMyPos, \%charStep, $mySpeed);
-
-				# Check whether character comes earlier or at the same time
-				if ($timeCharWalks <= $timeMonsterWalks) {
-					return \%charStep;
-				}
-			}
+		if ($options{run}) {
+			my ($dx, $dy) = (abs($x - $targetPos->{x}), abs($y - $targetPos->{y}));
+			my $straight = max($dx, $dy);
+			next if ($straight + 0.4 * min($dx, $dy)) * $targetSpeed < $time;
 		}
-	}
-	# If the monster is too fast, move to its pos_to plus attackMaxDistance
-	for (my $charStep = 0; $charStep <= countSteps(\%realMyPos, \%monsterPosTo); $charStep++) {
-		# Calculate the steps
-		%charStep = moveAlong(\%realMyPos, \%monsterPosTo, $charStep);
+		next if canAttack($spot, $there, $maxDistance, $options{overCliffs}) != 1;
 
-		# Check whether the distance is fine
-		if (round(distance(\%charStep, \%monsterPosTo)) <= $attackMaxDistance) {
-			last;
-		}
+		return $spot if (!$options{near} || serverDistance($spot, $options{near}) <= $options{nearDistance})
+			&& (!$portalDistance || !positionNearPortal($spot, $portalDistance));
+		$second ||= $spot;
 	}
-	return \%charStep;
+	return $second;
 }
 
 sub objectAdded {
