@@ -7,6 +7,7 @@ use FileParsers;
 use Globals;
 use Misc;
 use File::Copy;
+use File::Temp qw(tempfile);
 
 use constant NOT_CONFIGURED_ITEM => 'Random Item';
 
@@ -64,6 +65,21 @@ sub start {
 			is(pickupitems(NOT_CONFIGURED_ITEM), 1, 'all');
 			is(pickupitems($_), 2, $_) for grep {!/Bowman Scroll 1/} @{$item_names_part[0]};
 			is(pickupitems($_), -1, $_) for @{$item_names_part[1]};
+		};
+
+		subtest 'writeDataFileIntact preserves optional includes' => sub {
+			my ($fh, $filename) = tempfile(DIR => 'data', UNLINK => 1);
+			print {$fh} "!include_create_if_missing optional_child.txt\n";
+			close $fh;
+
+			my %config;
+			parseConfigFile($filename, \%config);
+			writeDataFileIntact($filename, \%config);
+			open my $saved, '<', $filename or die $!;
+			is(scalar(<$saved>), "!include_create_if_missing optional_child.txt\n", 'keeps the optional include path');
+			close $saved;
+			unlink 'data/optional_child.txt'; # reading the file created it
+			done_testing();
 		};
 
 		subtest 'writeDataFileIntact' => sub {
