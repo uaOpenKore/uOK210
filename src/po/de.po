@@ -10588,6 +10588,16 @@ msgstr "%sNicht verbunden - %s"
 msgid "%sConnecting - %s"
 msgstr "%sVerbinde- %s"
 
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s hat einen Höchstpreis unter dem Mindestpreis: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "Ungültiges avoidGM_namePattern '%s', das Standardmuster wird verwendet\n"
+
 #~ msgid "*** You disconnected, auto quit! ***\n"
 #~ msgstr "*** Disconnect, Auto Quit! ***\n"
 

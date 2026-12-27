@@ -10440,6 +10440,16 @@ msgstr "%s没有连接 - %s"
 msgid "%sConnecting - %s"
 msgstr "%s连接 - %s"
 
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s 的最高价格低于最低价格: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "avoidGM_namePattern '%s' 无效，使用默认规则\n"
+
 #~ msgid "*** You disconnected, auto quit! ***\n"
 #~ msgstr "*** 你断开连接, 自动退出! ***\n"
 

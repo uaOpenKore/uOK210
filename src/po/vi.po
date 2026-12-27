@@ -10574,3 +10574,13 @@ msgstr "bProxy: tiếp tục.\n"
 #, perl-format
 msgid "bProxy: %s on %s (%s, %s)\n"
 msgstr "bProxy: %s ở %s (%s, %s)\n"
+
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s có giá tối đa thấp hơn giá tối thiểu: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "avoidGM_namePattern '%s' không hợp lệ, dùng mẫu mặc định\n"

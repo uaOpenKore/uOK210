@@ -51,6 +51,7 @@ our @EXPORT = (
 	ai_skillUse
 	ai_skillUse2
 	ai_storageAutoCheck
+	ai_canOpenStorage
 	cartGet
 	cartAdd
 	ai_talkNPC
@@ -201,6 +202,7 @@ sub ai_drop {
 	} else {
 		# Dropping multiple items; queue an AI sequence
 		$seq{items} = \@{$r_items};
+		$seq{selectedItems} = [map { $char->inventory->get($_) } @{$r_items}]; # an index can get another item meanwhile
 		$seq{max} = $max;
 		$seq{timeout} = 1;
 		AI::queue("drop", \%seq);
@@ -555,11 +557,15 @@ sub ai_skillUse2 {
 #
 # Returns 1 if it is time to perform storageAuto sequence.
 # Returns 0 otherwise.
-sub ai_storageAutoCheck {
+# Whether the storage can be opened: the basic skill of a novice, zeny for the Kafra
+sub ai_canOpenStorage {
 	return 0 if ($char->getSkillLevel(new Skill(handle => 'NV_BASIC')) < 6  && ($char->{jobID} == 0 || $char->{jobID} == 161)); # Check NV_BASIC skill only for Novice and High Novice
-	if ($config{minStorageZeny}) {
-		return 0 if ($char->{zeny} < $config{minStorageZeny});
-	}
+	return 0 if ($config{minStorageZeny} && !$config{storageAuto_useChatCommand} && $char->{zeny} < $config{minStorageZeny});
+	return 1;
+}
+
+sub ai_storageAutoCheck {
+	return 0 if (!ai_canOpenStorage());
 	foreach my $item (@{$char->inventory->getItems()}) {
 		next if ($item->{equipped});
 		my $control = Misc::items_control($item->{name});

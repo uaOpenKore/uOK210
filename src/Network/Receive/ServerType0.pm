@@ -4556,6 +4556,10 @@ sub unequip_item {
 
 	return unless changeToInGameState();
 	my $item = $char->inventory->getByServerIndex($args->{index});
+	if ($args->{switch} eq '00AC' && !$args->{success}) {
+		error TF("Inventory Item %s (%s) can't be unequipped.\n", $item->{name}, $item->{invIndex}) if ($item);
+		return;
+	}
 	delete $item->{equipped};
 
 	if ($args->{type} == 10 || $args->{type} == 32768) {

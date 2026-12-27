@@ -10605,6 +10605,16 @@ msgstr "%sНе подключен - %s"
 msgid "%sConnecting - %s"
 msgstr "%sПодключение - %s "
 
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s: максимальная цена меньше минимальной: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "Неверный avoidGM_namePattern '%s', используется шаблон по умолчанию\n"
+
 #~ msgid " -- Not Identified"
 #~ msgstr "-- Не идентифицированно"
 

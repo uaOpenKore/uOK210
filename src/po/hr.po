@@ -10610,3 +10610,13 @@ msgstr "bProxy: %s na %s (%s, %s)\n"
 #, perl-format
 msgid "bProxy: BornRok speaks version %s, this bot version %s. Update the older one.\n"
 msgstr "bProxy: BornRok koristi verziju %s, ovaj bot verziju %s. Ažurirajte stariju.\n"
+
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s ima najvišu cijenu nižu od najniže: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "Neispravan avoidGM_namePattern '%s', koristi se zadani uzorak\n"

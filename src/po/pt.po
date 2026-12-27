@@ -10604,6 +10604,16 @@ msgstr "%sNão conectado - %s"
 msgid "%sConnecting - %s"
 msgstr "%sConectando-se - %s"
 
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s tem preço máximo abaixo do mínimo: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "avoidGM_namePattern '%s' inválido, usando o padrão original\n"
+
 #~ msgid "*** You disconnected, auto quit! ***\n"
 #~ msgstr "*** Você desconectou, saindo automaticamente! ***\n"
 

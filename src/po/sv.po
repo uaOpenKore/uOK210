@@ -10596,3 +10596,13 @@ msgstr "bProxy: fortsätter.\n"
 #, perl-format
 msgid "bProxy: %s on %s (%s, %s)\n"
 msgstr "bProxy: %s på %s (%s, %s)\n"
+
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s har ett högsta pris under det lägsta: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "Ogiltigt avoidGM_namePattern '%s', standardmönstret används\n"

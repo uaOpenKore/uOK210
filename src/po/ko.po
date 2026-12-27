@@ -10504,6 +10504,16 @@ msgstr "%s 접속되지 않음 - %s"
 msgid "%sConnecting - %s"
 msgstr "%s 접속 중 - %s"
 
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s의 최고 가격이 최저 가격보다 낮습니다: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "avoidGM_namePattern '%s'이(가) 잘못되어 기본 패턴을 사용합니다\n"
+
 #~ msgid "*** You disconnected, auto quit! ***\n"
 #~ msgstr "*** 종료되었습니다. 자동 종료 quit! ***\n"
 

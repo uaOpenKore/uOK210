@@ -1704,9 +1704,8 @@ sub cmdDrop {
 		return;
 	}
 	my (undef, $args) = @_;
-	my ($arg1) = $args =~ /^([\d,-]+)/;
-	my ($arg2) = $args =~ /^[\d,-]+ (\d+)$/;
-	if (($arg1 eq "") or ($arg1 < 0)) {
+	my ($arg1, $arg2) = $args =~ /^(\d+(?:-\d+)?(?:,+\d+(?:-\d+)?)*,*)(?:\s+(\d+))?\s*$/;
+	if ($arg1 eq "") {
 		error T("Syntax Error in function 'drop' (Drop Inventory Item)\n" .
 			"Usage: drop <item #> [<amount>]\n");
 	} else {
@@ -2057,12 +2056,12 @@ sub cmdFriend {
 				error TF("%s is already your friend\n", $player->{name});
 			} else {
 				message TF("Requesting %s to be your friend\n", $player->{name});
-				$messageSender->sendFriendRequest($players{$playersID[$arg2]}{name});
+				$messageSender->sendFriendRequest($player->{name});
 			}
 		}
 
 	} elsif ($arg1 eq "remove") {
-		if ($arg2 < 1 || $arg2 > @friendsID) {
+		if ($arg2 !~ /^\d+$/ || $arg2 < 1 || $arg2 > @friendsID || !defined $friendsID[$arg2 - 1]) {
 			error TF("Friend #%s does not exist\n", $arg2);
 		} else {
 			$arg2--;
@@ -2089,7 +2088,7 @@ sub cmdFriend {
 		}
 
 	} elsif ($arg1 eq "pm") {
-		if ($arg2 < 1 || $arg2 > @friendsID) {
+		if ($arg2 !~ /^\d+$/ || $arg2 < 1 || $arg2 > @friendsID || !defined $friendsID[$arg2 - 1]) {
 			error TF("Friend #%s does not exist\n", $arg2);
 		} else {
 			$arg2--;
@@ -2721,7 +2720,11 @@ sub cmdGuild {
 			return;
 		}
 
-		$messageSender->sendGuildJoin($incomingGuild{ID}, $arg2);
+		if ($incomingGuild{Type} == 2) {
+			$messageSender->sendGuildAlly($incomingGuild{ID}, $arg2);
+		} else {
+			$messageSender->sendGuildJoin($incomingGuild{ID}, $arg2);
+		}
 		undef %incomingGuild;
 		if ($arg2) {
 			message T("You accepted the guild join request.\n"), "success";
@@ -3698,7 +3701,7 @@ sub cmdPet {
 				"Egg: %s could not be found.\n", $args[1]);
 		}
 
-	} elsif ((!%pet||!$pet{hungry}) && defined $args[0]) {
+	} elsif (!defined $pet{hungry} && defined $args[0]) {
 		error T("Error in function 'pet' (Pet Management)\n" .
 			"You don't have a pet.\n");
 
@@ -4135,8 +4138,8 @@ sub cmdPrivateMessage {
 			"Usage: pm (username) (message)\n       pm (<#>) (message)\n");
 		return;
 
-	} elsif ($user =~ /^\d+$/) {
-		if ($user - 1 >= @privMsgUsers) {
+	} elsif ($args =~ /^ *\d+ /) { # a name of digits is written in quotes
+		if ($user < 1 || $user - 1 >= @privMsgUsers) {
 			error TF("Error in function 'pm' (Private Message)\n" .
 				"Quick look-up %s does not exist\n", $user);
 		} elsif (!@privMsgUsers) {
@@ -5141,7 +5144,13 @@ sub cmdUnequip {
 		$arg1 .= " $arg2" if $arg2;
 	}
 
-	$item = Actor::Item::get(defined $slot ? $arg2 : $arg1, undef, 0);
+	if (defined $slot && $arg2 !~ /^\d+$/) {
+		# By name: the item of this very slot, there can be an equal one in another
+		$item = $char->{equipment} && $char->{equipment}{$slot};
+		undef $item if ($item && $item->{name} ne $arg2);
+	} else {
+		$item = Actor::Item::get(defined $slot ? $arg2 : $arg1, undef, 0);
+	}
 
 	if (!$item) {
 		$args =~ s/^($slot)\s//g if ($slot);

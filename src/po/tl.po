@@ -10634,6 +10634,16 @@ msgstr "%sHindi konektado - %s"
 msgid "%sConnecting - %s"
 msgstr "%sKumokonekta - %s"
 
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s: mas mababa ang pinakamataas na presyo kaysa pinakamababa: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "Hindi wastong avoidGM_namePattern '%s', gagamitin ang default na pattern\n"
+
 #~ msgid "You've been muted for %s minutes, auto disconnect!\n"
 #~ msgstr "Ikaw ay napipi nang %s na minuto, auto-disconnect!\n"
 

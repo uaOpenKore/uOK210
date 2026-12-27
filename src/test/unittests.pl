@@ -17,7 +17,7 @@ my @tests = qw(
 	PluginsHookTest
 	FileParsersTest
 	NetworkTest PacketTest
-	FieldTest
+	FieldTest OpenKoreFixesTest
 	UOKMarkTest
 );
 if ($^O eq 'MSWin32') {

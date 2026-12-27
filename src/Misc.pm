@@ -1069,6 +1069,27 @@ sub actorListClearing {
 	undef @slavesID;
 }
 
+my $invalidGMNamePattern = '';
+
+##
+# boolean isGMName(String name, [boolean usualToo])
+#
+# Whether the name looks like one of a GM: by avoidGM_namePattern, or by the usual
+# names if it is not set or not valid. usualToo: the usual names count in any case.
+sub isGMName {
+	my ($name, $usualToo) = @_;
+	my $match;
+	if (my $pattern = $config{avoidGM_namePattern}) {
+		$match = eval { $name =~ /$pattern/ ? 1 : 0 };
+		if (!defined $match && $invalidGMNamePattern ne $pattern) {
+			$invalidGMNamePattern = $pattern;
+			error TF("Invalid avoidGM_namePattern '%s', using the default pattern\n", $pattern);
+		}
+	}
+	return $match if ($match || (defined $match && !$usualToo));
+	return $name =~ /^([a-z]?ro)?-?(Sub)?-?\[?GM\]?/i ? 1 : 0;
+}
+
 sub avoidGM_talk {
 	return 0 if ($net->clientAlive() || !$config{avoidGM_talk});
 	my ($user, $msg) = @_;
@@ -1077,7 +1098,7 @@ sub avoidGM_talk {
 	# in order to prevent false matches
 	return 0 if (existsInList($config{avoidGM_ignoreList}, $user));
 
-	if ($user =~ /^([a-z]?ro)?-?(Sub)?-?\[?GM\]?/i || ($config{avoidGM_namePattern} && ($user =~ /$config{avoidGM_namePattern}/))) {
+	if (isGMName($user, 1)) {
 		my %args = (
 			name => $user,
 		);
@@ -2373,7 +2394,7 @@ sub relog {
 # Send a chat message to a user.
 sub sendMessage {
 	my ($sender, $type, $msg, $user) = @_;
-	my ($j, @msgs, $oldmsg, $amount, $space);
+	my ($j, @msgs, $amount, $space);
 	my $msgMaxLen = $config{'message_length_max'} || 80;
 
 	@msgs = split /\\n/, $msg;
@@ -2388,20 +2409,13 @@ sub sendMessage {
 				$space = 1;
 			}
 			if (length($msg[$i]) > $msgMaxLen) {
-				while (length($msg[$i]) >= $msgMaxLen) {
-					$oldmsg = $msg;
-					if (length($msg)) {
-						$amount = $msgMaxLen;
-						if ($amount - length($msg) > 0) {
-							$amount = $msgMaxLen - 1;
-							$msg .= " " . substr($msg[$i], 0, $amount - length($msg));
-						}
-					} else {
-						$amount = $msgMaxLen;
-						$msg .= substr($msg[$i], 0, $amount);
-					}
+				while (length($msg[$i]) > $msgMaxLen) {
+					# What still fits after the text that is already there and a space
+					$amount = length($msg) ? $msgMaxLen - 1 - length($msg) : $msgMaxLen;
+					$amount = 0 if ($amount < 0);
+					$msg .= (length($msg) ? " " : "") . substr($msg[$i], 0, $amount) if ($amount);
 					sendMessage_send($sender, $type, $msg, $user);
-					$msg[$i] = substr($msg[$i], $amount - length($oldmsg), length($msg[$i]) - $amount - length($oldmsg));
+					$msg[$i] = substr($msg[$i], $amount);
 					undef $msg;
 				}
 			}
@@ -3568,10 +3582,10 @@ sub avoidGM_near {
 
 		# Check whether this "GM" is on the ignore list
 		# in order to prevent false matches
-		last if (existsInList($config{avoidGM_ignoreList}, $player->{name}));
+		next if (existsInList($config{avoidGM_ignoreList}, $player->{name}));
 
 		# check if this name matches the GM filter
-		last unless ($config{avoidGM_namePattern} ? $player->{name} =~ /$config{avoidGM_namePattern}/ : $player->{name} =~ /^([a-z]?ro)?-?(Sub)?-?\[?GM\]?/i);
+		next unless (isGMName($player->{name}));
 
 		my %args = (
 			name => $player->{name},
@@ -3655,7 +3669,6 @@ sub avoidList_ID {
 	return 0;
 }
 
-my %vcont;
 
 sub compilePortals {
 	my $checkOnly = shift;
@@ -3776,19 +3789,6 @@ sub redirectXKoreMessages {
 	$message =~ s/\n*$//s;
 	$message =~ s/\n/\\n/g;
 	sendMessage($messageSender, "k", $message);
-}
-
-sub validate {
-	my $user = shift;
-	return 1 if ($config{'pmNoValidate'});
-	push (@{$vcont{'members'}}, $user) if !$vcont{'mem'}{$user};
-	$vcont{'mem'}{$user} = time;
-	return 0x00000 if ((@{$vcont{'members'}} >= 0x00004) && (time - $vcont{'mem'}{@{$vcont{'members'}}[0]}) < (0x000f << 0x0002));
-	shift(@{$vcont{'members'}}) if (@{$vcont{'members'}} >= 0x000000004);
-	delete $vcont{'mem'}{@{$vcont{'members'}}[0]} if (@{$vcont{'members'}} >= 0x0000004);
-	if ($vcont{'ftime'}) { $vcont{'cnt'}++; } else { $vcont{'ftime'}=time; }
-	return 0x00000 if ($vcont{'cnt'} > 0x000A) && (($vcont{'cnt'}/(time - $vcont{'ftime'})) > 0x0001);
-	return 0x1;
 }
 
 sub monKilled {
@@ -4081,18 +4081,16 @@ sub checkSelfCondition {
 		foreach my $input (split / *, */, $config{$prefix."_inInventory"}) {
 			my ($itemName, $count) = $input =~ /(.*?)(?:\s+([><]=? *\d+))?$/;
 			$count = '>0' if $count eq '';
-			my $item = $char->inventory->getByName($itemName);
- 			return 0 if !inRange(!$item ? 0 : $item->{amount}, $count);
+			return 0 if !inRange($char->inventory->sumByName($itemName), $count);
 		}
 	}
 
 	if ($config{$prefix."_inCart"}) {
 		return 0 if (!$char->cart->isReady());
 		foreach my $input (split / *, */, $config{$prefix."_inCart"}) {
-			my ($item,$count) = $input =~ /(.*?)(?:\s+([><]=? *\d+))?$/;
+			my ($itemName, $count) = $input =~ /(.*?)(?:\s+([><]=? *\d+))?$/;
 			$count = '>0' if $count eq '';
-			my $item = $char->cart->getByName($item);
-			return 0 if !inRange(!$item ? 0 : $item->{amount}, $count);
+			return 0 if !inRange($char->cart->sumByName($itemName), $count);
 		}
 	}
 
@@ -4221,6 +4219,14 @@ sub checkPlayerCondition {
 				return 0 if (!inRange(percent_hp($char->{mercenary}), $1));
 			} else {
 				return 0 if (!inRange($char->{mercenary}{hp}, $config{$prefix . "_hp"}));
+			}
+		# Anyone else: only if the server told us the HP
+		} else {
+			return 0 if (!defined $player->{hp});
+			if ($config{$prefix."_hp"} =~ /^(.*)\%$/) {
+				return 0 if (!inRange(percent_hp($player), $1));
+			} else {
+				return 0 if (!inRange($player->{hp}, $config{$prefix . "_hp"}));
 			}
 		}
 	}

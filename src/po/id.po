@@ -10629,6 +10629,16 @@ msgstr "%sTidak terhubung - %s"
 msgid "%sConnecting - %s"
 msgstr "%sTerhubung - %s"
 
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s memiliki harga maksimum di bawah minimum: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "avoidGM_namePattern '%s' tidak valid, memakai pola bawaan\n"
+
 #~ msgid "*** You disconnected, auto quit! ***\n"
 #~ msgstr "*** Anda disconnect, keluar secara otomatis! ***\n"
 

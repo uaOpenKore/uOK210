@@ -10450,6 +10450,16 @@ msgstr "%s尚未連線 - %s"
 msgid "%sConnecting - %s"
 msgstr "%s連線中 - %s"
 
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s 的最高價格低於最低價格: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "avoidGM_namePattern '%s' 無效，使用預設規則\n"
+
 #~ msgid "Auto-storaging due to insufficient %s\n"
 #~ msgstr "因 %s 不足而啟動自動存倉功能\n"
 

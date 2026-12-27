@@ -10518,3 +10518,13 @@ msgstr "bProxy: जारी है।\n"
 #, perl-format
 msgid "bProxy: %s on %s (%s, %s)\n"
 msgstr "bProxy: %s, %s पर (%s, %s)\n"
+
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s का अधिकतम मूल्य न्यूनतम से कम है: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "avoidGM_namePattern '%s' अमान्य है, डिफ़ॉल्ट पैटर्न का उपयोग हो रहा है\n"

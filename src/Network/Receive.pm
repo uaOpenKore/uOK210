@@ -2883,8 +2883,8 @@ sub deal_add_other {
 		$item->{options} = $args->{options};
 		$item->{name} = itemName($item);
 		message TF("%s added Item to Deal: %s x %s\n", $currentDeal{name}, $item->{name}, $args->{amount}), "deal";
-	} elsif ($args->{amount} > 0) {
-		$currentDeal{other_zeny} += $args->{amount};
+	} elsif ($args->{amount} > 0 || $currentDeal{other_zeny}) {
+		$currentDeal{other_zeny} = $args->{amount};
 		my $amount = formatNumber($args->{amount});
 		message TF("%s added %s z to Deal\n", $currentDeal{name}, $amount), "deal";
 	}
@@ -2914,10 +2914,18 @@ sub deal_begin {
 			undef %outgoingDeal;
 		}
 		message TF("Engaged Deal with %s\n", $currentDeal{name}), "deal";
+	} elsif ($args->{type} == 4) {
+		message T("Deal Cancelled\n"), "deal";
 	} elsif ($args->{type} == 5) {
 		error T("That person is opening storage.\n"), "deal";
 	} else {
 		error TF("Deal request failed (unknown error %s).\n", $args->{type}), "deal";
+	}
+
+	if ($args->{type} != 3) {
+		# No deal: the request is over for both sides
+		undef %incomingDeal;
+		undef %outgoingDeal;
 	}
 }
 
@@ -3194,8 +3202,8 @@ sub friend_response {
 	if ($type) {
 		message TF("%s rejected to be your friend\n", $name);
 	} else {
-		my $ID = @friendsID;
-		binAdd(\@friendsID, $ID);
+		my $ID = binAdd(\@friendsID, scalar @friendsID); # the place of a removed friend, if any
+		$friendsID[$ID] = $ID;
 		$friends{$ID}{accountID} = substr($args->{RAW_MSG}, 4, 4);
 		$friends{$ID}{charID} = substr($args->{RAW_MSG}, 8, 4);
 		$friends{$ID}{name} = $name;

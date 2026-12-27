@@ -178,7 +178,9 @@ sub bulkEquip {
 	my $list = $_[0];
 	return unless $list && %{$list};
 	my ($item, $rightHand, $rightAccessory);
-	foreach (keys %{$list}) {
+	# The right one first: then the left one can skip the item that was just taken
+	my @first = grep { exists $list->{$_} } qw(rightHand rightAccessory);
+	foreach (@first, grep { $_ ne 'rightHand' && $_ ne 'rightAccessory' } keys %{$list}) {
 		error "Wrong Itemslot specified: $_\n",'Actor::Item' if (!exists $equipSlot_rlut{$_});
 		
 		my $skipIndex;
@@ -455,7 +457,8 @@ sub unequipFromSlot {
 		return 1;
 	}
 	# return if no Item is equiped in this slot or if the item name does not match the given one
-	if (!$char->{equipment}{$slot} || $char->{equipment}{$slot}{name} ne $self->{name}) {
+	my $equipped = $char->{equipment} && $char->{equipment}{$slot};
+	if (!$equipped || $equipped->{name} ne $self->{name} || $equipped->{index} != $self->{index}) {
 		error TF("No such equipped Inventory Item: %s in slot: %s\n", $self->{name}, $slot);
 		return 1;
 	}

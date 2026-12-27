@@ -10456,6 +10456,16 @@ msgstr "%s ยังไม่ได้ทำการเชื่อมต่อ
 msgid "%sConnecting - %s"
 msgstr "%s กำลังเชื่อมต่อ - %s"
 
+#: ../FileParsers.pm
+#, perl-format
+msgid "%s has maximum price below minimum: %s"
+msgstr "%s มีราคาสูงสุดต่ำกว่าราคาต่ำสุด: %s"
+
+#: ../Misc.pm
+#, perl-format
+msgid "Invalid avoidGM_namePattern '%s', using the default pattern\n"
+msgstr "avoidGM_namePattern '%s' ไม่ถูกต้อง ใช้รูปแบบเริ่มต้นแทน\n"
+
 #~ msgid "*** You disconnected, auto quit! ***\n"
 #~ msgstr "*** ยุตติการเชื่อมต่อ อัตโนมัติ! ***\n"
 

@@ -588,7 +588,7 @@ sub reconstruct_private_message {
 sub sendPrivateMsg
 {
 	my ($self, $user, $message) = @_;
-	Misc::validate($user)?$self->sendToServer($self->reconstruct({ switch => 'private_message', privMsg => $message, privMsgUser => $user, })):return;
+	$self->sendToServer($self->reconstruct({ switch => 'private_message', privMsg => $message, privMsgUser => $user, }));
 }
 
 sub sendLook {

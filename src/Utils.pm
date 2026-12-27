@@ -229,8 +229,8 @@ sub checkMovementDirection {
 
 	my $movementDegree = vectorToDegree($vec);
 	my $obj1ToObj2Degree = vectorToDegree(\%objVec);
-	return abs($obj1ToObj2Degree - $movementDegree) <= $fuzziness ||
-		(($obj1ToObj2Degree - $movementDegree) % 360) <= $fuzziness;
+	my $difference = abs($obj1ToObj2Degree - $movementDegree);
+	return $difference <= $fuzziness || 360 - $difference <= $fuzziness;
 }
 
 ##
@@ -1245,9 +1245,9 @@ sub parseArgs {
 		} elsif ($char =~ /$delimiters/) {
 			unshift @args, '';
 			$command = substr($command, $i + 1);
-			($tmp, $command) =~ /^(${delimiters}*)(.*)/;
+			($tmp, $command) = $command =~ /^(${delimiters}*)(.*)/;
 			$len = length $command;
-			$last_arg_pos += $i + 1;
+			$last_arg_pos += $i + 1 + length $tmp;
 			$i = -1;
 
 		} else {

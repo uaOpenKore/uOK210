@@ -409,7 +409,10 @@ sub processDrop {
 		my $item = AI::args->{'items'}[0];
 		my $amount = AI::args->{max};
 
-		drop($item, $amount);
+		my $selectedItems = AI::args->{selectedItems};
+		my $current = $char->inventory->get($item);
+		drop($item, $amount) if (!$selectedItems || ($current && $selectedItems->[0] && $current == $selectedItems->[0]));
+		shift @{$selectedItems} if ($selectedItems);
 		shift @{AI::args->{items}};
 		AI::args->{time} = time;
 		AI::dequeue if (@{AI::args->{'items'}} <= 0);
@@ -1054,6 +1057,7 @@ sub processAutoMakeArrow {
 			}
 		}
 		$messageSender->sendArrowCraft(-1) if ($nMake == 0 && $max > 0);
+		undef @arrowCraftID; # answered: the next list comes with the next use of the skill
 		if ($nMake == 0 && !$useArrowCraft){
 			foreach my $item (@{$char->inventory->getItems()}) {
 				if ($arrowcraft_items{lc($item->{name})}) {
@@ -1666,7 +1670,9 @@ sub processAutoBuy {
 		$ai_v{'temp'}{'var2'} = AI::args->{'forcedByStorage'};
 		AI::dequeue;
 
-		if ($ai_v{'temp'}{'var'} && $config{storageAuto}) {
+		if (!ai_canOpenStorage()) {
+			# nothing to open: go on without it
+		} elsif ($ai_v{'temp'}{'var'} && $config{storageAuto}) {
 			AI::queue("storageAuto", {forcedBySell => 1});
 		} elsif (!$ai_v{'temp'}{'var2'} && $config{storageAuto}) {
 			AI::queue("storageAuto", {forcedByBuy => 1});
@@ -1830,6 +1836,7 @@ sub processAutoCart {
 		if (timeOut($AI::Timeouts::autoCart, $timeout) && $char->cartActive) {
 			my @addItems;
 			my @getItems;
+			my %invAmounts;
 			my $max;
 
 			if ($config{cartMaxWeight} && $char->cart->{weight} < $config{cartMaxWeight}) {
@@ -1852,13 +1859,10 @@ sub processAutoCart {
 				my $control = items_control($cartItem->{name});
 				next unless ($control->{cart_get});
 
-				my $invItem = $char->inventory->getByName($cartItem->{name});
-				my $amount;
-				if (!$invItem) {
-					$amount = $control->{keep};
-				} elsif ($invItem->{amount} < $control->{keep}) {
-					$amount = $control->{keep} - $invItem->{amount};
-				}
+				# What the inventory has, with what is already on its way from the other stacks
+				my $name = lc($cartItem->{name});
+				$invAmounts{$name} = $char->inventory->sumByName($name) if (!exists $invAmounts{$name});
+				my $amount = $control->{keep} - $invAmounts{$name};
 				if ($amount > $cartItem->{amount}) {
 					$amount = $cartItem->{amount};
 				}
@@ -1867,6 +1871,7 @@ sub processAutoCart {
 					$obj{index} = $cartItem->{invIndex};
 					$obj{amount} = $amount;
 					push @getItems, \%obj;
+					$invAmounts{$name} += $amount;
 					debug "Scheduling $cartItem->{name} ($cartItem->{index}) x $obj{amount} for getting from cart\n", "ai_autoCart";
 				}
 			}
@@ -2064,6 +2069,13 @@ sub processRandomWalk {
 }
 
 ##### FOLLOW #####
+# The master is seen again: the way to where they were lost is of no use any more.
+# A route of another task (storage, buying) is above that task and stays.
+sub dropFollowRoute {
+	AI::dequeue while (AI::is(qw/move route mapRoute/) && AI::inQueue("follow")
+		&& $ai_seq[(grep { $ai_seq[$_] !~ /^(?:move|route|mapRoute)$/ } 0 .. $#ai_seq)[0]] eq "follow");
+}
+
 sub processFollow {
 	# FIXME: Should use actors list to determine who and where is the master
 	# TODO: follow should be a 'mode' rather then a sequence, hence all
@@ -2101,6 +2113,7 @@ sub processFollow {
 				$args->{'ID'} = $player->{ID};
 				$args->{'following'} = 1;
 				$args->{'name'} = $player->name;
+				dropFollowRoute();
  				message TF("Found my master - %s\n", $player->name), "follow";
 				last;
 			}			
@@ -2108,6 +2121,7 @@ sub processFollow {
 	} elsif (!$args->{'following'} && $players{$args->{'ID'}} && %{$players{$args->{'ID'}}} && !${$players{$args->{'ID'}}}{'dead'} && ($players{$args->{'ID'}}->name eq $config{followTarget})) {
 		$args->{'following'} = 1;
 		delete $args->{'ai_follow_lost'};
+		dropFollowRoute();
  		message TF("Found my master!\n"), "follow"
 	}
 
@@ -2987,6 +3001,8 @@ sub processItemsGather {
 
 ##### AUTO-TELEPORT #####
 sub processAutoTeleport {
+	return if ($char->{dead} || AI::inQueue("NPC"));
+
 	my $safe = 0;
 
 	if (!$field->isCity && !AI::inQueue("storageAuto", "buyAuto") && $config{teleportAuto_allPlayers}
@@ -3046,7 +3062,6 @@ sub processAutoTeleport {
 			&& $field->baseName eq $config{'lockMap'}
 		)
 	   )
-	  && !$char->{dead}
 	) {
 		message T("Teleporting due to insufficient HP/SP or too many aggressives\n"), "teleport";
 		$ai_v{temp}{clear_aiQueue} = 1 if (useTeleport(1));
@@ -3059,13 +3074,12 @@ sub processAutoTeleport {
 		foreach (@monstersID) {
 			next unless $_;
 			my $teleAuto = mon_control($monsters{$_}{name},$monsters{$_}{nameID})->{teleport_auto};
-			# TODO: check for dead should actually be for the whole autoteleport logic
-			if ($teleAuto == 1 && !$char->{dead}) {
+			if ($teleAuto == 1) {
 				message TF("Teleporting to avoid %s\n", $monsters{$_}{name}), "teleport";
 				$ai_v{temp}{clear_aiQueue} = 1 if (useTeleport(1));
 				$timeout{ai_teleport_away}{time} = time;
 				return;
-			} elsif ($teleAuto < 0 && !$char->{dead}) {
+			} elsif ($teleAuto < 0) {
 				my $pos = calcPosition($monsters{$_});
 				my $myPos = calcPosition($char);
 				my $dist = distance($pos, $myPos);
@@ -3261,8 +3275,8 @@ sub processRepairAuto {
 }
 
 sub processFeed {
-	if ($config{pet_autoFeed} && timeOut($timeout{ai_petFeed}) && %pet && $pet{hungry} && ($pet{hungry} <= $config{pet_hunger} || $pet{hungry} <= $config{pet_return})) {
-		if ($pet{hungry} <= $config{pet_return} && %pet && $pet{hungry}) {
+	if ($config{pet_autoFeed} && timeOut($timeout{ai_petFeed}) && defined $pet{hungry} && ($pet{hungry} <= $config{pet_hunger} || $pet{hungry} <= $config{pet_return})) {
+		if ($pet{hungry} <= $config{pet_return}) {
 			message TF("Pet hunger reaches the return value.\n");
 			$messageSender->sendPetMenu(3);
 			undef %pet; # todo: instead undef %pet when the actor (our pet) dissapears, this is safer (xkore)

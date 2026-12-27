@@ -454,23 +454,25 @@ sub parseShopControl {
 		$real_price =~ s/,//g;
 
 		my ($priceMax, $priceCommas, $priceMaxCommas);
-		if ($real_price =~ /../) {
-			($real_price, $priceMax) = split(/\../, $real_price);
-			($priceCommas, $priceMaxCommas) = split(/\../, $price);
+		if ($real_price =~ /\.\./) {
+			($real_price, $priceMax) = split(/\.\./, $real_price, 2);
+			($priceCommas, $priceMaxCommas) = split(/\.\./, $price, 2);
 		}
 
 		my $loc = Translation::TF("Line %s: Item '%s'", $linenum, $name);
-		if ($real_price !~ /^\d+$/) {
+		if ($real_price !~ /^\d+$/ || (defined $priceMax && $priceMax !~ /^\d+$/)) {
 			push(@errors, Translation::TF("%s has non-integer price: %s", $loc, $price));
-		} elsif (!$priceMax && ($price ne $real_price && formatNumber($real_price) ne $price) ||
-				 $priceMax  && ($priceCommas ne $real_price && formatNumber($real_price) ne $priceCommas ||
+		} elsif (!defined $priceMax && ($price ne $real_price && formatNumber($real_price) ne $price) ||
+				 defined $priceMax && ($priceCommas ne $real_price && formatNumber($real_price) ne $priceCommas ||
 							   $priceMaxCommas ne $priceMax && formatNumber($priceMax) ne $priceMaxCommas))
 		{
 			push(@errors, Translation::TF("%s has incorrect comma placement in price: %s", $loc, $price));
 		} elsif ($real_price < 0) {
 			push(@errors, Translation::TF("%s has non-positive price: %s", $loc, $price));
-		} elsif ($real_price > 1000000000) {
+		} elsif ($real_price > 1000000000 || (defined $priceMax && $priceMax > 1000000000)) {
 			push(@errors, Translation::TF("%s has price over 1,000,000,000: %s", $loc, $price));
+		} elsif (defined $priceMax && $priceMax < $real_price) {
+			push(@errors, Translation::TF("%s has maximum price below minimum: %s", $loc, $price));
 		} elsif ($amount > 30000) {
 			push(@errors, Translation::TF("%s has amount over 30,000: %s", $loc, $amount));
 		}
@@ -1212,23 +1214,41 @@ sub writeDataFileIntact {
 sub writeDataFileIntact2 {
 	my $file = shift;
 	my $r_hash = shift;
-	my $data;
-	my $key;
+	my $data = '';
+	my (%inMain, %included);
 
-	my $reader = new Utils::TextReader($file);
+	# Lines are kept as they are (comments, !include), only changed values are written
+	my $reader = new Utils::TextReader($file, { hide_includes => 0, hide_comments => 0 });
 	while (!$reader->eof()) {
+		my $main = $reader->currentFile eq $file;
 		my $line = $reader->readLine();
 		$line =~ s/\x{FEFF}//g;
-		if ($line =~ /^#/ || $line =~ /^\n/ || $line =~ /^\r/) {
-			$data .= $line;
+		$line =~ s/[\r\n]+$//;
+		my ($key, $rest) = $line =~ /^(\w+)(.*)/;
+		if (!defined $key || !exists $r_hash->{$key}) {
+			$data .= "$line\n" if ($main);
 			next;
 		}
-		($key) = $line =~ /^(\w+)/;
-		$data .= $key;
-		$data .= " $$r_hash{$key}{'timeout'}" if $$r_hash{$key}{'timeout'} ne '';
-		$data .= "\n";
+		my ($value) = $rest =~ /^ ([^ #]*)/;
+		if (!$main) {
+			$included{$key} = $value;
+			next;
+		}
+		$inMain{$key} = 1;
+		my $timeout = $r_hash->{$key}{timeout};
+		if ("$value" ne "$timeout") {
+			my ($comment) = $rest =~ /(\s*#.*)$/;
+			$line = $key . (length $timeout ? " $timeout" : '') . $comment;
+		}
+		$data .= "$line\n";
 	}
-	close FILE;
+	# Values of the included files that were changed: the last one counts
+	foreach my $key (sort grep { !$inMain{$_} } keys %included) {
+		my $timeout = $r_hash->{$key}{timeout};
+		next if ("$timeout" eq "$included{$key}");
+		$data .= $key . (length $timeout ? " $timeout" : '') . "\n";
+	}
+	undef $reader;
 	open(FILE, ">:utf8", $file);
 	print FILE $data;
 	close FILE;

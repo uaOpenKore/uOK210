@@ -360,7 +360,7 @@ sub sumByName {
 	assert(defined $name) if DEBUG;
 	my $sum = 0;
 	foreach my $item (@{$self->getItems()}) {
-		if ($item->{name} eq $name) {
+		if (lc($item->{name}) eq lc($name)) {
 			$sum = $sum + $item->{amount};
 		}
 	}
