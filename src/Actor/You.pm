@@ -295,16 +295,22 @@ sub attack {
 					message TF("Auto Equiping [A]: %s\n", $config{"autoSwitch_$i"."_arrow"}), "equip";
 					$arrow->equip();
 				}
-				if ($config{"autoSwitch_$i"."_distance"} && $config{"autoSwitch_$i"."_distance"} != $config{'attackDistance'}) {
-					# keep the player's own setting, not the one of the previous autoSwitch
-					$ai_v{'attackDistance'} = $config{'attackDistance'} if (!defined $ai_v{'attackDistance'});
-					$config{'attackDistance'} = $config{"autoSwitch_$i"."_distance"};
-					message TF("Change Attack Distance to : %s\n", $config{'attackDistance'}), "equip";
+				if ($config{"autoSwitch_$i"."_distance"}) {
+					if (!defined($config{'attackDistance'}) || $config{'attackDistance'} eq '' || $config{"autoSwitch_$i"."_distance"} != $config{'attackDistance'}) {
+						# keep the player's own setting, not the one of the previous autoSwitch
+						$ai_v{'attackDistance'} = $config{'attackDistance'} if (!exists $ai_v{'attackDistance'});
+						$config{'attackDistance'} = $config{"autoSwitch_$i"."_distance"};
+						message TF("Change Attack Distance to : %s\n", $config{'attackDistance'}), "equip";
+					}
+				} else {
+					_restoreAutoSwitchValue('attackDistance', "Change Attack Distance to Default : %s\n");
 				}
-				if ($config{"autoSwitch_$i"."_useWeapon"} ne "") {
-					$ai_v{'attackUseWeapon'} = $config{'attackUseWeapon'} || 0 if (!defined $ai_v{'attackUseWeapon'});
+				if (defined($config{"autoSwitch_$i"."_useWeapon"}) && $config{"autoSwitch_$i"."_useWeapon"} ne "") {
+					$ai_v{'attackUseWeapon'} = $config{'attackUseWeapon'} if (!exists $ai_v{'attackUseWeapon'});
 					$config{'attackUseWeapon'} = $config{"autoSwitch_$i"."_useWeapon"};
 					message TF("Change Attack useWeapon to : %s\n", $config{'attackUseWeapon'}), "equip";
+				} else {
+					_restoreAutoSwitchValue('attackUseWeapon', "Change Attack useWeapon to default : %s\n");
 				}
 				last AUTOEQUIP;
 			}
@@ -368,21 +374,25 @@ sub attack {
 				$arrow->equip();
 			}
 		}
-		if (defined $ai_v{'attackDistance'}) {
-			if ($config{'attackDistance'} != $ai_v{'attackDistance'}) {
-				$config{'attackDistance'} = $ai_v{'attackDistance'};
-				message TF("Change Attack Distance to Default : %s\n", $config{'attackDistance'}), "equip";
-			}
-			delete $ai_v{'attackDistance'};
-		}
-		if (defined $ai_v{'attackUseWeapon'}) {
-			if ($config{'attackUseWeapon'} != $ai_v{'attackUseWeapon'}) {
-				$config{'attackUseWeapon'} = $ai_v{'attackUseWeapon'};
-				message TF("Change Attack useWeapon to default : %s\n", $config{'attackUseWeapon'}), "equip";
-			}
-			delete $ai_v{'attackUseWeapon'};
-		}
+		_restoreAutoSwitchValue('attackDistance', "Change Attack Distance to Default : %s\n");
+		_restoreAutoSwitchValue('attackUseWeapon', "Change Attack useWeapon to default : %s\n");
 	} #END OF BLOCK AUTOEQUIP
+}
+
+# Gives a setting an autoSwitch block has changed its own value back, an unset, empty or 0 one too (OpenKore #4686).
+sub _restoreAutoSwitchValue {
+	my ($key, $msg) = @_;
+	return unless exists $ai_v{$key};
+
+	my $cur = $config{$key};
+	my $orig = $ai_v{$key};
+	my $changed = (defined($cur) != defined($orig))
+		|| (defined($cur) && (($cur eq '' || $orig eq '') ? $cur ne $orig : $cur != $orig));
+	if ($changed) {
+		$config{$key} = $orig;
+		message TF($msg, defined($config{$key}) ? $config{$key} : ''), "equip";
+	}
+	delete $ai_v{$key};
 }
 
 sub sendSit { 
