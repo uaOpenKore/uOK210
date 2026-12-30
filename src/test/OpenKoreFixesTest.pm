@@ -6,6 +6,7 @@ use Test::More;
 use File::Temp qw(tempdir);
 use Globals;
 use Utils;
+use Utils::Benchmark;
 use Misc;
 use Skill;
 use AI;
@@ -77,6 +78,7 @@ sub start {
 			['follow', \&follow], ['guild', \&guild], ['friends', \&friends], ['messages', \&messages],
 			['deal', \&deal], ['GM names', \&gmNames], ['timeouts.txt', \&timeouts],
 			['parseArgs', \&arguments], ['arrow crafting', \&arrows],
+			['nobody near', \&nobodyNear], ['equipAuto by weight', \&equipByWeight],
 		);
 		AI::clear();
 		($messageSender, $net, $field) = @saved;
@@ -304,7 +306,54 @@ sub deal {
 	$receive->deal_add_other({ nameID => 0, amount => 100 });
 	$receive->deal_add_other({ nameID => 0, amount => 300 });
 	is($currentDeal{other_zeny}, 300, 'the last sum counts');
+
+	item('Knife [3]', 2, amount => 1);
+	item('Apple', 4, amount => 7);
+	my $add = sub { forget(); Commands::cmdDeal('deal', "add $_[0]"); return [map { [@$_[1, 2]] } sent('sendDealAddItem')] };
+	%currentDeal = (name => 'A');
+	is_deeply($add->('"Knife [3]"'), [[2, 1]], 'a name with a digit in it');
+	is_deeply($add->('1 3'), [[4, 3]], 'number and amount');
+	is_deeply($add->('Apple 5'), [[4, 5]], 'name and amount');
+	is_deeply($add->('1 3x'), [], 'a wrong amount');
+	is_deeply($add->('Pear'), [], 'no such item');
+	is_deeply($add->(''), [], 'no item at all');
+	$currentDeal{you_items} = $config{dealMaxItems} || 10;
+	is_deeply($add->('Apple'), [], 'the deal is full');
 	%currentDeal = ();
+}
+
+sub nobodyNear {
+	fresh();
+	$char->{party}{users} = {};
+	@playersID = (undef, '');
+	ok(isSafe(), 'the places of the players who left do not count');
+	@playersID = (undef, pack('V', 5));
+	ok(!isSafe(), 'a player');
+	$char->{party}{users}{pack('V', 5)} = {};
+	ok(isSafe(), 'one of the party');
+	@playersID = ();
+}
+
+sub equipByWeight {
+	fresh();
+	item('Ring', 2);
+	$char->{weight_max} = 1000;
+	$config{equipAuto_0} = '';
+	$config{equipAuto_0_leftAccessory} = 'Ring';
+	my $worn = sub {
+		($char->{weight}, $config{equipAuto_0_weight}) = @_;
+		forget();
+		AI::clear();
+		$timeout{ai_item_equip_auto} = { time => 0, timeout => 0 };
+		AI::CoreLogic::processAutoEquip();
+		return scalar sent('sendEquip');
+	};
+	is($worn->(600, '> 50%'), 1, '60 % of the weight, > 50%');
+	is($worn->(600, '50%'), 0, '60 % is not 50%');
+	is($worn->(500, '50%'), 1, '50 % is');
+	is($worn->(400, '> 50%'), 0, '40 %, > 50%');
+	is($worn->(400, '10..45%'), 1, '40 %, 10..45%');
+	delete $config{$_} for qw(equipAuto_0 equipAuto_0_leftAccessory equipAuto_0_weight);
 }
 
 sub gmNames {
