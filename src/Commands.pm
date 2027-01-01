@@ -3262,6 +3262,7 @@ sub cmdMonsterList {
 			$monster->name, $monster->{binID},
 			$monster->{walk_speed});
 			$msg .= TF("Statuses: %s \n", $monster->statusesString);
+			$msg .= TF("Element mark: %s\n", $monster->{elementMark}) if (defined $monster->{elementMark});
 			$msg .= '-' x 50 . "\n";
 			message $msg, "info";
 		} else {
@@ -3287,8 +3288,9 @@ sub cmdMonsterList {
 				$name .= '[' . $monster->{name_given} . ']';
 			}
 			$msg .= swrite(
-				"@<< @<<<<<<<<<<<<<<<<<<<<<<<<<< @<<<<<< @<<<< @<<<<    @<<<<<      @<<<<<<<<<<",
-				[$monster->{binID}, $name, $monster->{binType}, $dmgTo, $dmgFrom, $dist, $pos]);
+				"@<< @<<<<<<<<<<<<<<<<<<<<<<<<<< @<<<<<< @<<<< @<<<<    @<<<<<      @<<<<<<<<<<  @<<<<<<<",
+				[$monster->{binID}, $name, $monster->{binType}, $dmgTo, $dmgFrom, $dist, $pos,
+				 defined $monster->{elementMark} ? "[$monster->{elementMark}]" : '']);
 		}
 		$msg .= ('-'x79) . "\n";
 		message $msg, "list";

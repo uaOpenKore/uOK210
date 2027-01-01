@@ -4369,6 +4369,13 @@ sub checkMonsterCondition {
 		return 0 if $monster->statusActive($config{$prefix . "_whenStatusInactive"});
 	}
 
+	# uaRO's element mark: the element(s) a marked monster is weakest to, "any" or "none"
+	if (my $marks = $config{$prefix . "_elementMark"}) {
+		my $mark = $monster->{elementMark};
+		return 0 unless existsInList($marks, defined $mark ? $mark : 'none')
+			|| (defined $mark && existsInList($marks, 'any'));
+	}
+
 	if ($config{$prefix."_whenGround"}) {
 		return 0 unless whenGroundStatus(calcPosition($monster), $config{$prefix."_whenGround"});
 	}

@@ -12,6 +12,7 @@
 # reads. Like BornRok ("BRK"), uOK210 marks it so the uaRO server knows the
 # client and its language:
 # - bytes 2-3: REVISION of this mark (the original client sends 39 33);
+#   from 2 on the server tells us the element marks of monsters (7B03);
 # - byte 8: the language, a 1-based index into the fixed list shared with
 #   BornRok and the server (0x65, the original padding, when unknown);
 # - bytes 13-16: "UOK" + a capability byte: bit 0 = show it the Renewal NPCs
@@ -21,7 +22,7 @@ package Network::UOKMark;
 
 use strict;
 
-use constant REVISION => 1;
+use constant REVISION => 2;
 
 # Fixed, append-only: BornRok net::clientLangIndex and the server's
 # F_ClientLangName use the same order.

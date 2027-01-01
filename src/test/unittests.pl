@@ -18,7 +18,7 @@ my @tests = qw(
 	FileParsersTest
 	NetworkTest PacketTest
 	FieldTest ServerPathTest OpenKoreFixesTest AutoSwitchTest
-	UOKMarkTest
+	UOKMarkTest ElementMarkTest
 );
 if ($^O eq 'MSWin32') {
 	push @tests, qw(HttpReaderTest);

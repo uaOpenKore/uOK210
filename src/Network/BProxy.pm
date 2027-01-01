@@ -218,6 +218,7 @@ sub _onFrame {
 		my (undef, $login, $password) = _settings();
 		my $secret = "$login\n$password";
 		utf8::encode($secret) if (utf8::is_utf8($secret));
+		$self->_send('F', pack('C', 1));	# we know 7B03, the element marks; an older BornRok ignores it
 		$self->_send('L', md5($nonce . $secret));
 
 	} elsif ($type eq 'A') {
